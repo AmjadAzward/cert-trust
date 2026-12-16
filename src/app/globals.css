@@ -53,11 +53,24 @@ main .thunderid-card {
   border-radius: 1.5rem;
   line-height: 1.7;
 }
+/* Continue the hero behind the sticky header, including the expanded mobile menu. */
+main:has(.hero) {
+  position: relative;
+  --hero-base: linear-gradient(90deg, #24144f, #542daf 78%, #392079);
+}
+main:has(.hero)::before {
+  content: "";
+  position: absolute;
+  inset: -100vh 0 100%;
+  background: var(--hero-base);
+  pointer-events: none;
+}
 .hero {
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  background: radial-gradient(ellipse 48% 105% at 78% 56%, #6342dc, transparent 84%), #101027;
+  background: radial-gradient(ellipse 48% 64% at 78% 56%, #7049ec, transparent 86%),
+    linear-gradient(transparent, #101027 85%), var(--hero-base);
 }
 .hero::before {
   content: "";
@@ -66,7 +79,8 @@ main .thunderid-card {
   z-index: -1;
   background-image: radial-gradient(#ffffff35 .8px, transparent 1px);
   background-size: 18px 18px;
-  mask-image: linear-gradient(105deg, transparent 30%, black);
+  mask-image: linear-gradient(105deg, transparent 30%, black), linear-gradient(transparent, black 12%);
+  mask-composite: intersect;
 }
 .orbit {
   position: absolute;
@@ -86,7 +100,8 @@ main .thunderid-card {
   .hero h1 span { color: CanvasText; }
 }
 @media (max-width: 63.99rem) {
-  .hero { background: radial-gradient(ellipse 90% 45% at 55% 88%, #6342dc, transparent), #101027; }
+  .hero { background: radial-gradient(ellipse 90% 45% at 55% 88%, #6342dc, transparent),
+    linear-gradient(transparent, #101027 55%), var(--hero-base); }
   .orbit { mask-image: linear-gradient(transparent 15%, black 35%); }
 }
 .hero h1 { font-size: clamp(2rem, 5.15vw, 3.95rem); line-height: 1.09; letter-spacing: -.058em; }
