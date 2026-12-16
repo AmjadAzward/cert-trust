@@ -203,7 +203,8 @@ header .account-controls > button {
   font: 700 .875rem var(--font-sans);
 }
 header .account-controls > button:last-child {
-  background: var(--color-slate-900);
+  background: light-dark(#151632, #6948ed);
+  border-color: transparent;
   color: white;
   padding-inline: 1.5rem;
 }
