@@ -1,9 +1,9 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="CertTrust — Verifiable Certificates with ThunderID" width="100%" />
+<img src="docs/assets/banner.svg" alt="Digital Certificates | CertTrust" width="100%" />
 
-<br />
-<br />
+[**Open CertTrust**](https://cert-trust.vercel.app) · [Verify a certificate](https://cert-trust.vercel.app/verify) · [Local setup](#quick-start-local-development)
+
 
 [![Next.js](https://img.shields.io/badge/Next.js-16_App_Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -26,6 +26,17 @@ Built for the **ThunderID Community Challenge**.
 > **Security & Verification Model:** Every protected route verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
 
 ---
+
+## Using CertTrust
+
+| Navigation | What you can do | Access |
+| --- | --- | --- |
+| [Home](https://cert-trust.vercel.app/) | Choose a workflow and preview a sample certificate. | Public |
+| [Issuer](https://cert-trust.vercel.app/issuer) | Manage templates, issue or revoke certificates and review the audit trail. | Authorized issuer |
+| [Wallet](https://cert-trust.vercel.app/wallet) | Select what to disclose and share a certificate by link or QR code. | Signed-in student |
+| [Verify](https://cert-trust.vercel.app/verify) | Paste a share link or token to check a certificate. | Public |
+
+Sign in through ThunderID before opening Issuer or Wallet. On phones, the navigation sits below the account controls. The active page is highlighted, and browser tabs use the format `Student Wallet | CertTrust`. Verification result titles omit the recipient’s name and share token.
 
 ## Core Capabilities
 
@@ -101,7 +112,7 @@ flowchart LR
 | **Styling** | Tailwind CSS v4 + Lucide Icons | Responsive UI + print-ready PDF stylesheet |
 | **Identity & Access** | ThunderID (`@thunderid/nextjs`, `@thunderid/node`) | OIDC / Flow auth, encrypted HttpOnly session cookies, Resource Server RBAC |
 | **Cryptography** | Node `crypto` + WebCrypto + `jose` | Ed25519 (`EdDSA`) signatures, 128-bit salted field commitments, JWKS verification |
-| **Database** | PostgreSQL 16 (`pg`) + PGlite fallback | Production Supabase/Docker Postgres with zero-config local PGlite support |
+| **Database** | PostgreSQL 16 (`pg`) + PGlite fallback | Neon Postgres in production, Docker Postgres or PGlite locally |
 | **Validation & QR** | `zod` + `qrcode` | Strict input validation and verification QR generation |
 | **Testing** | Vitest + ESLint + `tsc` | Unit tests for canonical JSON, Ed25519, RBAC, verification states, and rate limiting |
 
@@ -137,7 +148,7 @@ THUNDERID_ADMIN_PASSWORD=<admin-password> npm run setup:thunderid
 This creates:
 - Resource Server `CertTrust API` (`https://certtrust.local/api`) with `certtrust:*` permissions
 - Roles (`issuer`, `student`, `draft_agent`) and Groups (`certtrust-issuers`, `certtrust-students`)
-- Demo accounts (`registrar`, `nimali`, `kasun` — password `CertTrust#2026!`)
+- Local demo accounts only (`registrar`, `nimali`, `kasun` — password `CertTrust#2026!`)
 - Registered `CertTrust` Next.js application + `.env` with Ed25519 keys
 
 <details>
@@ -221,10 +232,17 @@ npm run build       # Production Next.js build
 
 ---
 
-## Deployment (Vercel + Supabase)
+## Production deployment
 
-> [!TIP]
-> **Production Checklist:** Host Postgres on **Supabase** (`DATABASE_URL`), host **ThunderID** on a container platform with valid HTTPS TLS (Fly.io / Cloud Run / VPS), and deploy the Next.js app to **Vercel**. Never set `NODE_TLS_REJECT_UNAUTHORIZED=0` in production, and always generate fresh keys with `npm run keygen`.
+The [live app](https://cert-trust.vercel.app) runs on Vercel. Neon stores certificate records in PostgreSQL. Railway hosts [ThunderID](https://thunderid-production.up.railway.app/.well-known/openid-configuration) with a persistent volume for identity data and keys.
+
+For a separate deployment, use [the environment example](.env.example) as a list of settings. Its local defaults are intended for development.
+
+1. Register the production HTTPS origin in ThunderID for sign-in and sign-out. Use the same origin for `NEXT_PUBLIC_APP_URL` and both `NEXT_PUBLIC_THUNDERID_AFTER_*` URLs.
+2. Set the ThunderID base URL, application ID, client ID, client secret, scopes and a fresh session secret in Vercel. Keep TLS verification enabled.
+3. Configure the hosted PostgreSQL `DATABASE_URL`. Run `npm run db:migrate` with that URL in the shell environment. Reserve `npm run db:seed` and the demo passwords for local development.
+4. For a new installation, run `npm run keygen` once and store the signing key ID and key pair in Vercel. Keep the private key secret and preserve the keys across deployments.
+5. Deploy and check [database health](https://cert-trust.vercel.app/api/health) and the [public signing keys](https://cert-trust.vercel.app/.well-known/certtrust-keys.json). Test issuer and student access separately.
 
 ---
 

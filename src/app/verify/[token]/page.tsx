@@ -3,6 +3,8 @@ import { VerifyView } from '@/components/VerifyView';
 import { verifyPublicShareToken } from '@/lib/certificates';
 import { checkRateLimit, hashIpAddress } from '@/lib/rateLimit';
 
+export const metadata = { title: 'Verification Result' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function VerifyTokenPage({

@@ -3,6 +3,8 @@ import { SignInButton } from '@thunderid/nextjs';
 import { StudentWallet } from '@/components/StudentWallet';
 import { getAuthenticatedSession } from '@/lib/auth';
 
+export const metadata = { title: 'Student Wallet' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function WalletPage() {

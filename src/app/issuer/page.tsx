@@ -6,6 +6,8 @@ import { IssuerDashboard } from '@/components/IssuerDashboard';
 import { getAuthenticatedSession, isIssuerSession } from '@/lib/auth';
 import { getDefaultInstitute } from '@/lib/certificates';
 
+export const metadata = { title: 'Issuer Console' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function IssuerPage() {

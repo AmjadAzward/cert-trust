@@ -9,7 +9,7 @@ import './globals.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'CertTrust — Verifiable Certificates with ThunderID',
+  title: { default: 'Digital Certificates | CertTrust', template: '%s | CertTrust' },
   description:
     'Issue tamper-proof Ed25519-signed digital certificates, manage selective-disclosure student wallets, and verify credentials instantly with ThunderID.',
 };

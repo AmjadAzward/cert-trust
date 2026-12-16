@@ -159,7 +159,13 @@ main .thunderid-card {
 }
 @media (max-width: 28rem) {
   .hero a { width: 100%; justify-content: center; }
-  header a { padding-inline: .5rem; }
+}
+@media screen and (max-width: 47.99rem) {
+  main :is(input, select, textarea) { min-width: 0; font-size: 1rem; }
+  main :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; }
+  main :is(.flex, .grid) > * { min-width: 0; }
+  main :is(.workspace-heading, .shadow-sm, form) { overflow-wrap: anywhere; }
+  main .shadow-sm.p-6 { padding: 1rem; }
 }
 @media print {
   .no-print {
@@ -173,4 +179,19 @@ main .thunderid-card {
     border: 2px solid #0f172a !important;
     page-break-inside: avoid;
   }
+}
+
+/* Keep the identity provider's buttons aligned with the navigation. */
+header .account-controls > button {
+  border-radius: 999px;
+  min-height: 44px;
+  font: 700 .875rem var(--font-sans);
+}
+header .account-controls > button:only-child {
+  background: var(--color-slate-900);
+  color: white;
+  padding-inline: 1.5rem;
+}
+header .account-controls > button:only-child:hover {
+  background: var(--color-brand-700);
 }

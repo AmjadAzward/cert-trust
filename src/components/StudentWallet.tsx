@@ -193,7 +193,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
       {/* Header */}
       <div className="no-print workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+          <div className="flex shrink-0 h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
             <WalletIcon className="h-6 w-6" />
           </div>
           <div>
@@ -423,7 +423,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openQrModal(s.share_token, s.label)}

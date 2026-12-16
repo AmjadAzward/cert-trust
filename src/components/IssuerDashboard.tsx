@@ -515,7 +515,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             </div>
             <div className="space-y-2">
               {fieldEntries.map((entry, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
+                <div key={idx} className="grid grid-cols-[1fr_auto] items-center gap-2 sm:flex">
                   <input
                     value={entry.key}
                     onChange={(e) => {
@@ -524,7 +524,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       setFieldEntries(next);
                     }}
                     placeholder="field_key (e.g. grade)"
-                    className="w-1/3 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono"
+                    className="col-span-2 w-full sm:w-1/3 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono"
                   />
                   <input
                     value={entry.value}
@@ -737,7 +737,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       setTplFields(next);
                     }}
                     placeholder="key"
-                    className="col-span-4 rounded border border-slate-300 px-2 py-1 text-xs font-mono"
+                    className="col-span-6 sm:col-span-4 rounded border border-slate-300 px-2 py-1 text-xs font-mono"
                   />
                   <input
                     value={f.label}
@@ -747,9 +747,9 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       setTplFields(next);
                     }}
                     placeholder="Label"
-                    className="col-span-5 rounded border border-slate-300 px-2 py-1 text-xs"
+                    className="col-span-6 sm:col-span-5 rounded border border-slate-300 px-2 py-1 text-xs"
                   />
-                  <label className="col-span-3 flex items-center gap-1 text-[11px] text-slate-600">
+                  <label className="col-span-12 sm:col-span-3 flex items-center gap-1 text-[11px] text-slate-600">
                     <input
                       type="checkbox"
                       checked={f.defaultSensitive}
@@ -804,8 +804,8 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
       {/* TAB: AUDIT TRAIL */}
       {!loading && tab === 'audit' && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm">
+        <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-x-auto" role="region" aria-label="Audit trail" tabIndex={0}>
+          <table className="min-w-[46rem] w-full text-left text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Time</th>

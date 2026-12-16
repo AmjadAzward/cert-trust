@@ -160,11 +160,11 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 space-y-6">
       {/* Language Switcher */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           CertTrust Public Verifier
         </span>
-        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs">
           <Globe className="h-3.5 w-3.5 text-slate-500 ml-1.5" />
           {(['en', 'si', 'ta'] as const).map((loc) => (
             <button
