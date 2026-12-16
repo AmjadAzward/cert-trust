@@ -1,3 +1,4 @@
+import { Landmark } from 'lucide-react';
 import { SignInButton } from '@thunderid/nextjs';
 import { ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
@@ -12,13 +13,14 @@ export default async function IssuerPage() {
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">Issuer Sign-In Required</h1>
+      <div className="access text-center space-y-5">
+        <Landmark className="mx-auto rounded-2xl p-3 bg-brand-50 text-brand-700" size={56} />
+        <h1 className="text-2xl font-bold text-slate-900">Issuer console</h1>
         <p className="text-sm text-slate-600">
-          Please sign in with an authorized ThunderID Issuer account to manage templates and issue
+          Sign in with your issuer account to manage templates and issue
           certificates.
         </p>
-        <SignInButton className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 cursor-pointer">
+        <SignInButton className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer">
           Sign in with ThunderID
         </SignInButton>
       </div>
@@ -53,7 +55,7 @@ export default async function IssuerPage() {
           <div className="flex gap-3">
             <Link
               href="/wallet"
-              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+              className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"
             >
               Go to Student Wallet
             </Link>

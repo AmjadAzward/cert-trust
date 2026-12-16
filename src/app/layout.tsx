@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Navbar } from '@/components/Navbar';
+import '@fontsource-variable/manrope';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
@@ -23,13 +24,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <footer className="no-print border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
             <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
               <span>
-                CertTrust &bull; Built for the ThunderID Community Challenge &bull; Ed25519 + ThunderID IAM
+                CertTrust &bull; Ed25519 signatures &amp; ThunderID IAM
               </span>
               <div className="flex items-center gap-4">
-                <a href="/.well-known/certtrust-keys.json" className="hover:text-teal-700 underline">
+                <a href="/.well-known/certtrust-keys.json" className="hover:text-brand-700 underline">
                   Public JWKS Keys
                 </a>
-                <Link href="/verify" className="hover:text-teal-700 underline">
+                <Link href="/verify" className="hover:text-brand-700 underline">
                   Verify a Certificate
                 </Link>
               </div>

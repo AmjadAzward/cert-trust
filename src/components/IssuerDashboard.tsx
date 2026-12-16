@@ -325,9 +325,9 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
             {instituteName}
           </p>
           <h1 className="text-2xl font-bold text-slate-900">Issuer Console</h1>
@@ -352,7 +352,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               onClick={() => setTab(id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium cursor-pointer transition-colors ${
                 tab === id
-                  ? 'bg-teal-700 text-white'
+                  ? 'bg-brand-700 text-white'
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -484,7 +484,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                   type="button"
                   onClick={handleAiDraft}
                   disabled={draftingAi}
-                  className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-brand-300 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-100 cursor-pointer disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {draftingAi ? 'Drafting...' : 'AI Draft Wording (Draft-Only)'}
@@ -508,7 +508,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               <button
                 type="button"
                 onClick={() => setFieldEntries([...fieldEntries, { key: '', value: '' }])}
-                className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
               >
                 + Add field
               </button>
@@ -553,7 +553,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 cursor-pointer disabled:opacity-50"
+              className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Signing & Issuing...' : 'Sign with Ed25519 & Issue Certificate'}
             </button>
@@ -722,7 +722,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       { key: '', label: '', type: 'text', required: true, defaultSensitive: false },
                     ])
                   }
-                  className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
                 >
                   + Add field
                 </button>
@@ -766,7 +766,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             </div>
             <button
               type="submit"
-              className="w-full rounded-lg bg-teal-700 py-2 text-sm font-semibold text-white hover:bg-teal-800 cursor-pointer"
+              className="w-full rounded-lg bg-brand-700 py-2 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer"
             >
               Save Template
             </button>

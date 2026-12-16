@@ -23,7 +23,7 @@ export default function SignInPage() {
             <div className="flex justify-center gap-3">
               <Link
                 href="/wallet"
-                className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+                className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"
               >
                 Student Wallet
               </Link>
@@ -43,7 +43,7 @@ export default function SignInPage() {
 
         <p className="text-center text-xs text-slate-500">
           Need an account?{' '}
-          <Link href="/signup" className="font-semibold text-teal-700 hover:underline">
+          <Link href="/signup" className="font-semibold text-brand-700 hover:underline">
             Sign up with ThunderID
           </Link>
         </p>

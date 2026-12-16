@@ -21,10 +21,10 @@ export default function VerifyLookupPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-5">
-        <div className="flex items-center gap-2 text-teal-700 font-semibold text-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm space-y-5">
+        <div className="flex items-center gap-2 text-brand-700 font-semibold text-sm">
           <CheckCircle2 className="h-5 w-5" />
-          Employer &amp; Public Verification
+          Public verification
         </div>
         <h1 className="text-2xl font-bold text-slate-900">Verify a Certificate</h1>
         <p className="text-sm text-slate-600">
@@ -36,16 +36,17 @@ export default function VerifyLookupPage() {
           <div className="relative">
             <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
             <input
+              aria-label="Verification link or token"
               required
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Paste share link or token (e.g. demo-nimali-ml-selective)"
+              placeholder="Paste a link or token"
               className="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer"
           >
             Verify Credential
             <ArrowRight className="h-4 w-4" />
@@ -53,7 +54,7 @@ export default function VerifyLookupPage() {
         </form>
 
         <div className="border-t border-slate-100 pt-4 space-y-2 text-xs text-slate-500">
-          <div className="font-semibold text-slate-700">Seeded Demo Tokens (after running seed):</div>
+          <div className="font-semibold text-slate-700">Try a demo certificate</div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

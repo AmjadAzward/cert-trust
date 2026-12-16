@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/manrope": "^5.3.2",
     "@thunderid/nextjs": "^1.33.1",
     "@thunderid/node": "^1.29.1",
     "jose": "^6.1.3",

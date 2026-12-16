@@ -173,7 +173,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
               onClick={() => setLocale(loc)}
               className={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
                 locale === loc
-                  ? 'bg-teal-700 text-white'
+                  ? 'bg-brand-700 text-white'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -222,7 +222,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-5">
             <div className="space-y-1">
               {result.category && (
-                <span className="inline-block rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
+                <span className="inline-block rounded-full bg-brand-50 border border-brand-200 px-2.5 py-0.5 text-xs font-semibold text-brand-800">
                   {t.categories[result.category]}
                 </span>
               )}
@@ -293,10 +293,10 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
               <button
                 type="button"
                 onClick={() => setShowProof(!showProof)}
-                className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700 hover:text-teal-700 cursor-pointer"
+                className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700 hover:text-brand-700 cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <KeyRound className="h-4 w-4 text-teal-700" />
+                  <KeyRound className="h-4 w-4 text-brand-700" />
                   {t.cryptoProof} ({result.proof.algorithm} / {result.proof.curve})
                 </span>
                 {showProof ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -334,7 +334,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
                         href="/.well-known/certtrust-keys.json"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-teal-700 font-semibold underline"
+                        className="text-brand-700 font-semibold underline"
                       >
                         /.well-known/certtrust-keys.json
                       </a>

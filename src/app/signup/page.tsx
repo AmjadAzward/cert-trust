@@ -20,7 +20,7 @@ export default function SignUpPage() {
 
         <p className="text-center text-xs text-slate-500">
           Already registered?{' '}
-          <Link href="/signin" className="font-semibold text-teal-700 hover:underline">
+          <Link href="/signin" className="font-semibold text-brand-700 hover:underline">
             Sign in
           </Link>
         </p>
