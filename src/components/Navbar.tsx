@@ -7,9 +7,10 @@ import {
   SignedOut,
   UserDropdown,
 } from '@thunderid/nextjs';
-import { House, Landmark, ScanLine, Wallet } from 'lucide-react';
+import { House, Landmark, Menu, ScanLine, Wallet, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
 const destinations = [
   { href: '/', label: 'Home', icon: House },
@@ -21,47 +22,92 @@ const destinations = [
 export function Navbar() {
   const pathname = usePathname();
 
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!header.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    }
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const close = () => setOpen(false);
+    desktop.addEventListener('change', close);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      desktop.removeEventListener('change', close);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-y-2 px-3 py-2.5 sm:px-5 lg:grid-cols-[1fr_auto_1fr] lg:py-3">
-        <Link href="/" className="flex items-center gap-2 justify-self-start text-lg font-extrabold tracking-tight sm:text-xl">
-          <span aria-hidden="true" className="size-8 bg-[url('/icon.svg')] bg-cover sm:size-9" />
+    <header ref={header} className="no-print sticky top-3 z-30 mx-auto my-3 w-[calc(100%-1.5rem)] max-w-6xl">
+      <div className="grid grid-cols-[1fr_auto] items-center rounded-[1.9rem] border border-slate-200 bg-white/95 px-2 py-2 shadow-[0_6px_24px_#1710390d] backdrop-blur-xl lg:grid-cols-[1fr_auto_1fr] lg:rounded-full lg:px-4 lg:py-3">
+        <Link href="/" onClick={() => setOpen(false)} className="ml-2 flex items-center gap-2 justify-self-start text-xl font-extrabold tracking-tight">
+          <span aria-hidden="true" className="size-9 bg-[url('/icon.svg')] bg-cover" />
           CertTrust
         </Link>
+        <button
+          type="button"
+          ref={toggle}
+          aria-controls="site-menu"
+          aria-expanded={open}
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen(!open)}
+          className="grid size-11 place-items-center rounded-full bg-slate-100 text-slate-900 hover:bg-brand-50 lg:hidden"
+        >
+          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+        </button>
+        <div
+          id="site-menu"
+          className={`${open ? 'block' : 'hidden'} col-span-2 max-h-[calc(100dvh-6rem)] overflow-y-auto px-2 pb-2 pt-3 lg:contents`}
+        >
+          <nav aria-label="Main" className="grid gap-1 lg:flex">
+            {destinations.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(href + '/');
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm font-bold transition-colors lg:gap-2 lg:rounded-full ${
+                    active
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-brand-800'
+                  }`}
+                >
+                  <Icon aria-hidden="true" size={17} />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
 
-        <nav aria-label="Main" className="order-last col-span-2 grid w-full max-w-lg grid-cols-4 justify-self-center rounded-2xl border border-slate-200 bg-slate-100/80 p-1 lg:order-none lg:col-span-1 lg:flex lg:rounded-full">
-          {destinations.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || pathname.startsWith(href + '/');
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold transition-colors sm:flex-row sm:gap-2 sm:text-sm lg:rounded-full lg:px-5 ${
-                  active
-                    ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200'
-                    : 'text-slate-600 hover:bg-white/70 hover:text-brand-800'
-                }`}
-              >
-                <Icon aria-hidden="true" size={17} />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="account-controls flex items-center justify-self-end gap-2">
-          <SignedIn>
-            <UserDropdown />
-            <SignOutButton className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
-              Sign out
-            </SignOutButton>
-          </SignedIn>
-          <SignedOut>
-            <SignInButton className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-800 cursor-pointer">
-              Sign in
-            </SignInButton>
-          </SignedOut>
+          <div className="account-controls mt-3 flex items-center gap-2 border-t border-slate-200 pt-3 lg:mt-0 lg:justify-self-end lg:border-0 lg:pt-0">
+            <SignedIn>
+              <UserDropdown />
+              <SignOutButton className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                Sign out
+              </SignOutButton>
+            </SignedIn>
+            <SignedOut>
+              <SignInButton className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-800 cursor-pointer">
+                Sign in
+              </SignInButton>
+            </SignedOut>
+          </div>
         </div>
       </div>
     </header>

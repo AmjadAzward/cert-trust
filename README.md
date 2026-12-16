@@ -36,7 +36,7 @@ Built for the **ThunderID Community Challenge**.
 | [Wallet](https://cert-trust.vercel.app/wallet) | Select what to disclose and share a certificate by link or QR code. | Signed-in student |
 | [Verify](https://cert-trust.vercel.app/verify) | Paste a share link or token to check a certificate. | Public |
 
-Sign in through ThunderID before opening Issuer or Wallet. On phones, the navigation sits below the account controls. The active page is highlighted, and browser tabs use the format `Student Wallet | CertTrust`. Verification result titles omit the recipient’s name and share token.
+Sign in through ThunderID before opening Issuer or Wallet. On phones and tablets, tap the menu icon beside the CertTrust logo to open navigation and account controls. The active page is highlighted, and browser tabs use the format `Student Wallet | CertTrust`. Verification result titles omit the recipient’s name and share token.
 
 ## Core Capabilities
 
