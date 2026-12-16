@@ -1,3 +1,4 @@
+import { LandingSections } from '@/components/LandingSections';
 import { T } from '@/components/Preferences';
 import {
   ArrowRight,
@@ -133,7 +134,7 @@ export default function HomePage() {
       </section>
       <section
         aria-label="CertTrust tools"
-        className="mx-auto max-w-6xl px-5 py-10 grid gap-5 md:grid-cols-3"
+        className="relative mx-auto max-w-6xl px-5 -mt-6 pb-14 grid gap-5 md:grid-cols-3"
       >
         {roles.map(({ href, icon: Icon, title, description }) => (
           <Link
@@ -157,6 +158,7 @@ export default function HomePage() {
           </Link>
         ))}
       </section>
+      <LandingSections />
     </>
   );
 }

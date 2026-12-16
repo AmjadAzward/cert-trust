@@ -1,4 +1,6 @@
 'use client';
+import { Workspace } from './Workspace';
+import { linkedInUrl } from '@/lib/linkedin';
 import { T } from '@/components/Preferences';
 
 import { CertificateFilters } from '@/components/CertificateFilters';
@@ -226,29 +228,32 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="no-print workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex shrink-0 h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
-            <WalletIcon className="h-6 w-6" />
+    <Workspace
+      student
+      identity={studentEmail || studentName}
+      heading={
+        <div className="no-print workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex shrink-0 h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
+              <WalletIcon className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">
+                <T>{'Student Certificate Wallet'}</T>
+              </h1>
+              <p className="text-sm text-slate-600">
+                {studentName}
+                {studentEmail ? ` (${studentEmail})` : ''} &bull;{' '}
+                <span className="font-mono text-xs">{studentSub.slice(0, 12)}...</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              <T>{'Student Certificate Wallet'}</T>
-            </h1>
-            <p className="text-sm text-slate-600">
-              {studentName}
-              {studentEmail ? ` (${studentEmail})` : ''} &bull;{' '}
-              <span className="font-mono text-xs">{studentSub.slice(0, 12)}...</span>
-            </p>
+          <div className="text-xs text-slate-500">
+            <T>{'Control exactly which attributes employers see before sharing.'}</T>
           </div>
         </div>
-        <div className="text-xs text-slate-500">
-          <T>{'Control exactly which attributes employers see before sharing.'}</T>
-        </div>
-      </div>
-
+      }
+    >
       {copiedToken && <Toast key={copiedToken}>Verification link copied</Toast>}
       <details className="no-print rounded-2xl border border-slate-200 bg-white p-4">
         <summary className="cursor-pointer text-sm font-bold">
@@ -587,6 +592,31 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                               </>
                             )}
                           </button>
+                          {s.is_active &&
+                            !s.single_use &&
+                            !s.consumed_at &&
+                            certificateStatus(cert) === 'valid' &&
+                            (!s.expires_at || Date.parse(s.expires_at) > now) && (
+                              <button
+                                type="button"
+                                className="rounded-lg bg-[#0a66c2] px-3 py-2 font-bold text-white"
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Send the title, issuer, certificate ID and this verification link to LinkedIn? Anyone with the link can view the shared details. You can review the entry before saving.',
+                                    )
+                                  ) {
+                                    window.open(
+                                      linkedInUrl(cert, s.share_token, window.location.origin),
+                                      '_blank',
+                                      'noopener,noreferrer',
+                                    );
+                                  }
+                                }}
+                              >
+                                Add to LinkedIn
+                              </button>
+                            )}
                           <a
                             href={`/verify/${s.share_token}`}
                             target="_blank"
@@ -662,6 +692,6 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
           </div>
         </div>
       )}
-    </div>
+    </Workspace>
   );
 }

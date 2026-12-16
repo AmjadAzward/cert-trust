@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
   }
 
   await recordAiDraftAudit({
+    source,
     actorId: agent?.sub || session.actorSub || session.sub,
     actorEmail: session.email,
     actorRole: session.actorSub ? 'agent_delegated' : agent ? 'agent' : 'issuer',

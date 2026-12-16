@@ -613,6 +613,7 @@ export async function listAuditEvents(limit = 50): Promise<AuditEventRow[]> {
 }
 
 export async function recordAiDraftAudit(params: {
+  source: 'template' | 'openai';
   actorId: string;
   actorEmail?: string | null;
   actorRole: string;
@@ -626,7 +627,7 @@ export async function recordAiDraftAudit(params: {
       params.actorId,
       params.actorRole,
       params.actorEmail ?? null,
-      JSON.stringify({ title: params.title, category: params.category }),
+      JSON.stringify({ title: params.title, category: params.category, source: params.source }),
     ],
   );
 }

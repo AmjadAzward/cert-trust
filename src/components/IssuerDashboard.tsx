@@ -1,6 +1,9 @@
 'use client';
 import { T, usePreferences } from '@/components/Preferences';
 
+import { Workspace } from './Workspace';
+import { AgentActivity, type DraftEvent } from './AgentActivity';
+import { Bot } from 'lucide-react';
 import { Activity, type Day } from './Activity';
 import { BulkIssue } from './BulkIssue';
 import { Designer } from './Designer';
@@ -76,7 +79,7 @@ interface Props {
   instituteName: string;
 }
 
-type Tab = 'activity' | 'bulk' | 'issue' | 'certificates' | 'templates' | 'audit';
+type Tab = 'agent' | 'activity' | 'bulk' | 'issue' | 'certificates' | 'templates' | 'audit';
 
 export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Props) {
   const { translate } = usePreferences();
@@ -90,6 +93,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [filters, setFilters] = useState(defaultFilters);
   const visibleCertificates = filterCertificates(certificates, filters);
+  const [drafts, setDrafts] = useState<DraftEvent[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -141,12 +145,13 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
     const [tplJson, certJson, auditJson] = await Promise.all([
       tplRes.json() as Promise<{ templates: Template[] }>,
       certRes.json() as Promise<{ certificates: Certificate[] }>,
-      auditRes.json() as Promise<{ events: AuditEvent[]; days: Day[] }>,
+      auditRes.json() as Promise<{ drafts: DraftEvent[]; events: AuditEvent[]; days: Day[] }>,
     ]);
 
     return {
       templates: tplJson.templates ?? [],
       certificates: certJson.certificates ?? [],
+      drafts: auditJson.drafts ?? [],
       days: auditJson.days ?? [],
       events: auditJson.events ?? [],
     };
@@ -161,6 +166,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       setCertificates(data.certificates);
       setDays(data.days);
       setAuditEvents(data.events);
+      setDrafts(data.drafts);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard data');
     } finally {
@@ -177,6 +183,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
         setCertificates(data.certificates);
         setDays(data.days);
         setAuditEvents(data.events);
+        setDrafts(data.drafts);
       })
       .catch((err) => {
         if (!active) return;
@@ -353,29 +360,33 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-            {instituteName}
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900">
-            <T>{'Issuer Console'}</T>
-          </h1>
-          <p className="text-sm text-slate-600">
-            <T>{'Signed in as'}</T> <span className="font-medium text-slate-800">{issuerName}</span>
-            {issuerEmail ? ` (${issuerEmail})` : ''}
-          </p>
+    <Workspace
+      identity={issuerEmail || issuerName}
+      heading={
+        <div className="flex flex-col gap-4 workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              {instituteName}
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">
+              <T>{'Issuer Console'}</T>
+            </h1>
+            <p className="text-sm text-slate-600">
+              <T>{'Signed in as'}</T> <span className="font-medium text-slate-800">{issuerName}</span>
+              {issuerEmail ? ` (${issuerEmail})` : ''}
+            </p>
+          </div>
         </div>
-
-        <div className="flex flex-wrap gap-2">
+      }
+      tools={
+        <div className="grid grid-cols-2 gap-1 lg:grid-cols-1 border-b border-slate-200 pb-3 mb-3">
           {(
             [
               ['issue', translate('Issue Certificate'), Plus],
               ['certificates', `${translate('Issued')} (${certificates.length})`, Award],
               ['templates', `${translate('Templates')} (${templates.length})`, FileText],
               ['activity', translate('Analytics'), ChartColumn],
+              ['agent', translate('Draft assistant'), Bot],
               ['bulk', translate('Bulk CSV'), Upload],
               ['audit', `${translate('Audit Trail')} (${auditEvents.length})`, History],
             ] as const
@@ -384,19 +395,15 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium cursor-pointer transition-colors ${
-                tab === id
-                  ? 'bg-brand-700 text-white'
-                  : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
+              aria-current={tab === id ? 'page' : undefined}
             >
               <Icon className="h-4 w-4" />
               {label}
             </button>
           ))}
         </div>
-      </div>
-
+      }
+    >
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
@@ -406,6 +413,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
       {notice && <Toast key={notice}>{notice}</Toast>}
       {loading && <Skeleton />}
+      {!loading && tab === 'agent' && <AgentActivity events={drafts} />}
       {!loading && tab === 'activity' && <Activity days={days} />}
       {!loading && tab === 'bulk' && (
         <BulkIssue
@@ -988,6 +996,6 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           </table>
         </div>
       )}
-    </div>
+    </Workspace>
   );
 }

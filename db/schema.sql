@@ -103,3 +103,18 @@ ALTER TABLE certificate_shares ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ;
 ALTER TABLE certificate_templates ADD COLUMN IF NOT EXISTS design JSONB;
 CREATE INDEX IF NOT EXISTS audit_share_views ON audit_events (share_id, created_at DESC)
   WHERE event_type = 'verified_view';
+
+CREATE TABLE IF NOT EXISTS account_profiles (
+  user_id TEXT PRIMARY KEY,
+  public_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  display_name TEXT NOT NULL,
+  bio TEXT NOT NULL DEFAULT '',
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  share_ids UUID[] NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS notification_reads (
+  user_id TEXT NOT NULL,
+  event_id UUID NOT NULL REFERENCES audit_events(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, event_id)
+);

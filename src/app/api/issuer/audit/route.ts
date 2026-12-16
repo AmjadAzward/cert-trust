@@ -28,5 +28,7 @@ export async function GET(request: NextRequest) {
     FROM dates LEFT JOIN audit_events ON created_at >= (d::timestamp AT TIME ZONE 'UTC')
       AND created_at < ((d + 1)::timestamp AT TIME ZONE 'UTC')
     GROUP BY d ORDER BY d`);
-  return NextResponse.json({ events, days });
+  const { rows: drafts } = await query(`SELECT id, actor_id, actor_role, created_at, metadata
+    FROM audit_events WHERE event_type='ai_draft_created' ORDER BY created_at DESC LIMIT 100`);
+  return NextResponse.json({ events, days, drafts });
 }

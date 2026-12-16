@@ -11,7 +11,7 @@
 [![ThunderID](https://img.shields.io/badge/ThunderID-IAM_%2B_JWKS-0F766E?style=for-the-badge&logo=shield&logoColor=white)](https://thunderid.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_PGlite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Ed25519](https://img.shields.io/badge/Crypto-Ed25519_EdDSA-059669?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://datatracker.ietf.org/doc/html/rfc8032)
-[![Vitest](https://img.shields.io/badge/Tests-20_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-23_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
@@ -38,6 +38,14 @@ Built for the **ThunderID Community Challenge**.
 
 Sign in through ThunderID before opening Issuer or Wallet. On phones and tablets, tap the menu icon beside the CertTrust logo to open navigation and account controls. The active page is highlighted, and browser tabs use the format `Student Wallet | CertTrust`. Verification result titles omit the recipient’s name and share token.
 
+### Workspace guide
+
+Both workspaces have a sidebar on desktop and a compact menu on mobile. **Profile & settings** lets you change your display name, bio, theme and language without changing your ThunderID identity or signed records. **Notifications** shows your latest 50 relevant events and keeps read status across devices. It refreshes on focus and once a minute.
+
+- **Wallet → Portfolio** starts private. Select a reusable share link per certificate, preview it and explicitly publish. Visitors can open the selected links and see the signed recipient name, summary and any fields you disclosed. One-time, inactive, expired and revoked records stay off the page. To withdraw access, unpublish and disable any previously shared links separately.
+- **Wallet → Certificates → Add to LinkedIn** opens a prefilled certification form for an active reusable link. Review the information on LinkedIn before saving. LinkedIn receives the link and certificate details when you confirm the handoff.
+- **Issuer → Draft assistant** shows the latest 100 audit entries for drafting, with actor and local or cloud source where recorded. A draft is not an issued credential.
+
 ### Finding and sharing certificates
 
 - In **Issuer → Issued** or **Wallet**, search by title or certificate code. Issuers can also search by recipient name or email. Students can search by issuer or institution. Filter by status and sort by date or title.
@@ -46,7 +54,7 @@ Sign in through ThunderID before opening Issuer or Wallet. On phones and tablets
 
 ## Try the new workflows
 
-[Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Hide the grade, verify the sample, then change its course or simulate revocation and verify again. All demo data and keys are temporary.
+[Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Choose a course as the issuer and sign the sample. Switch to the student wallet, decide whether to reveal the grade, then verify the share. Change the course or simulate revocation and verify again against the original signature. All demo data and keys are temporary.
 
 | Where | Workflow |
 | --- | --- |

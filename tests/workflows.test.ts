@@ -103,3 +103,71 @@ it('rejects expired links, duplicate CSV recipients and oversized batches', () =
   ).toBe(false);
 });
 it('defaults to local drafts', () => expect(aiDraftSchema.parse(example).cloud).toBe(false));
+
+it('publishes only selected active links and removes them when disabled', async () => {
+  const { saveProfile, publicPortfolio, portfolioChoices } = await import('@/lib/account');
+  const institute = await getDefaultInstitute();
+  const cert = await issueCertificateRecord({ ...example, institute, recipientUserId: 'holder2' });
+  const user = { sub: 'holder2', email: example.recipientEmail };
+  const owner = { holderUserId: user.sub, holderEmail: user.email };
+  const options = { ...owner, certificateId: cert.id, disclosedFields: [], label: 'Public' };
+  const share = await createCertificateShare(options);
+  const once = await createCertificateShare({ ...options, singleUse: true });
+  const profile = { display_name: 'Alex', bio: 'Designer', published: true, share_ids: [share!.id] };
+  expect(await portfolioChoices(user)).toHaveLength(1);
+  expect(await saveProfile({ ...user, sub: 'stranger' }, profile)).toBeNull();
+  expect(await saveProfile(user, { ...profile, share_ids: [once!.id] })).toBeNull();
+  const saved = await saveProfile(user, profile);
+  const id = saved!.public_id!;
+  const { rows } = await publicPortfolio(id);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].share_token).toEqual(share!.share_token);
+  expect(rows[0]).not.toHaveProperty('recipient_email');
+  expect(rows[0]).not.toHaveProperty('fields');
+  await saveProfile(user, { ...profile, published: false });
+  expect((await publicPortfolio(id)).rows).toEqual([]);
+  await saveProfile(user, profile);
+  await setShareActiveStatus({ ...owner, shareId: share!.id, isActive: false });
+  expect((await publicPortfolio(id)).rows).toEqual([]);
+});
+
+it('isolates notification access and read state for issuer, holder and strangers', async () => {
+  const { notices, markRead } = await import('@/lib/account');
+  const user = { sub: 'holder3', email: null };
+  const cert = await issueCertificateRecord({
+    ...example,
+    institute: await getDefaultInstitute(),
+    recipientUserId: user.sub,
+    title: 'Photography',
+  });
+  const [event] = await notices(user);
+  expect(event).toMatchObject({ title: cert.title, unread: true });
+  expect(await notices({ sub: 'other', email: null })).toEqual([]);
+  await markRead(user, [event.id]);
+  expect((await notices(user))[0].unread).toBe(false);
+  expect(
+    (await notices({ sub: example.issuerUserId, email: null })).find((e) => e.id === event.id)?.unread,
+  ).toBe(true);
+});
+
+it('keeps recipient data out of the LinkedIn handoff', async () => {
+  const { linkedInUrl } = await import('@/lib/linkedin');
+  const link = new URL(
+    linkedInUrl(
+      {
+        title: 'Design & Art',
+        certificate_code: 'X-01',
+        issued_at: '2026-04-30T12:00:00Z',
+        institute_name: 'Sample College',
+        expires_at: null,
+      },
+      'token_abc',
+      'https://example.org',
+    ),
+  );
+  expect(link.hostname).toBe('www.linkedin.com');
+  expect(link.searchParams.get('name')).toBe('Design & Art');
+  expect(link.searchParams.get('issueMonth')).toBe('4');
+  expect(link.searchParams.get('certUrl')).toBe('https://example.org/verify/token_abc');
+  expect(link.searchParams.has('expirationMonth')).toBe(false);
+});
