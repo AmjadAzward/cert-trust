@@ -147,7 +147,7 @@ This creates:
 2. Create an application (**Applications -> Add application -> Full-stack / Next.js**, redirect URI `http://localhost:3000`).
 3. Copy `.env.example` to `.env`, run `npm run keygen`, and generate `THUNDERID_SESSION_SECRET` with `openssl rand -base64 32`.
 4. Create a Resource Server (`https://certtrust.local/api`, delimiter `:`, hierarchical permissions enabled) with `certtrust` actions: `certificates:issue`, `certificates:revoke`, `templates:manage`, `audit:view`, `wallet:read`, `shares:manage`, `drafts:create`.
-5. Assign permissions to `issuer`, `student`, and `draft_agent` roles, and configure `token.accessToken.userConfig.attributes` with `email`, `name`, `roles`, `groups`, and `ouId`.
+5. Assign permissions to `issuer`, `student`, and `draft_agent` roles, configure `token.accessToken.userConfig.attributes` with `email`, `name`, `roles`, `groups`, and `ouId`, and set **Server Configuration -> Default Resource Server** (`PUT /server-config/defaultResourceServer`) to your CertTrust Resource Server ID.
 
 </details>
 

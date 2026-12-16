@@ -201,6 +201,14 @@ async function main() {
     console.log(`[setup-thunderid] Resource Server already exists: ${rs.id}`);
   }
 
+  // Configure CertTrust API as ThunderID's defaultResourceServer so OIDC requests
+  // from @thunderid/nextjs (which do not pass an explicit `resource` parameter)
+  // bind to this resource server instead of failing with `invalid_target`.
+  await api(token, 'PUT', '/server-config/defaultResourceServer', {
+    resourceServerId: rs.id,
+  });
+  console.log(`[setup-thunderid] Set defaultResourceServer -> ${rs.id}`);
+
   // 2. Users
   const usersResp = await api<{
     users?: Array<{ id: string; attributes?: { username?: string; email?: string } }>;

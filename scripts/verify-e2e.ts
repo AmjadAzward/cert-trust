@@ -39,7 +39,6 @@ async function signInThroughThunderId(username: string, password: string): Promi
     state: `e2e-${username}`,
     code_challenge: codeChallenge,
     code_challenge_method: 'S256',
-    resource: 'https://certtrust.local/api',
   });
 
   const authRes = await fetch(`${THUNDERID_URL}/oauth2/authorize?${authParams.toString()}`, {
