@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, Search } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ImageUp, Search } from 'lucide-react';
+import { verificationToken } from '@/lib/certificateLookup';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -8,15 +9,47 @@ export default function VerifyLookupPage() {
   const router = useRouter();
   const [input, setInput] = useState('');
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const raw = input.trim();
-    if (!raw) return;
+  const [error, setError] = useState('');
+  const [reading, setReading] = useState(false);
 
-    // Support pasting either full URL (https://.../verify/<token>) or raw token
-    const match = raw.match(/\/verify\/([A-Za-z0-9_-]+)/);
-    const token = match ? match[1] : raw;
-    router.push(`/verify/${encodeURIComponent(token)}`);
+  function verify(value: string) {
+    const token = verificationToken(value, window.location.origin);
+    if (!token) {
+      setError('Use a share token or a verification link from this CertTrust site.');
+      return;
+    }
+    setError('');
+    router.push(`/verify/${token}`);
+  }
+
+  async function readImage(file: File) {
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Choose an image smaller than 10 MB.');
+      return;
+    }
+    setReading(true);
+    setError('');
+    let bitmap: ImageBitmap | undefined;
+    try {
+      bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error();
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      const { default: decode } = await import('jsqr');
+      const qr = decode(pixels.data, pixels.width, pixels.height);
+      if (!qr) throw new Error();
+      verify(qr.data);
+    } catch {
+      setError('Could not read a QR code. Try a clearer image or paste the link above.');
+    } finally {
+      bitmap?.close();
+      setReading(false);
+    }
   }
 
   return (
@@ -32,26 +65,41 @@ export default function VerifyLookupPage() {
           is required.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={e => { e.preventDefault(); verify(input); }} className="space-y-3">
           <div className="relative">
             <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
             <input
               aria-label="Verification link or token"
               required
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => { setInput(e.target.value); setError(''); }}
               placeholder="Paste a link or token"
               className="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm"
             />
           </div>
           <button
-            type="submit"
+            type="submit" disabled={reading}
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer"
           >
             Verify Credential
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
+
+        <div className="space-y-2">
+          <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50 text-sm font-bold text-brand-800 hover:bg-brand-100 focus-within:ring-2">
+            <ImageUp size={18} />
+            {reading ? 'Reading QR code…' : 'Choose a QR image'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+              disabled={reading} onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void readImage(file);
+              }} />
+          </label>
+          <p className="text-center text-xs text-slate-500">Images stay on your device. PNG, JPEG or WebP up to 10 MB.</p>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        </div>
 
         <div className="border-t border-slate-100 pt-4 space-y-2 text-xs text-slate-500">
           <div className="font-semibold text-slate-700">Try a demo certificate</div>

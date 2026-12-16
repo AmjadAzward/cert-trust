@@ -1,5 +1,8 @@
 'use client';
 
+import { CertificateFilters } from '@/components/CertificateFilters';
+import { defaultFilters, filterCertificates } from '@/lib/certificateLookup';
+
 import {
   Check,
   Copy,
@@ -52,6 +55,8 @@ interface Props {
 
 export function StudentWallet({ studentName, studentEmail, studentSub }: Props) {
   const [certificates, setCertificates] = useState<WalletCertificate[]>([]);
+  const [filters, setFilters] = useState(defaultFilters);
+  const visibleCertificates = filterCertificates(certificates, filters);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -262,7 +267,10 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
         </div>
       ) : (
         <div className="no-print space-y-5">
-          {certificates.map((cert) => (
+          <CertificateFilters filters={filters} onChange={setFilters}
+            count={visibleCertificates.length} total={certificates.length}
+            placeholder="Search title, code or issuer" />
+          {visibleCertificates.map((cert) => (
             <div
               key={cert.id}
               className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
@@ -484,7 +492,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
           }}
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl space-y-4"
+            className="max-h-[90dvh] overflow-y-auto w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-bold text-slate-900">{qrTitle}</h3>
@@ -499,6 +507,10 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
             <div className="rounded-lg bg-slate-100 p-2 text-[11px] font-mono text-slate-700 break-all">
               {qrShareUrl}
             </div>
+            <a href={qrDataUrl} download="certtrust-verification.png"
+              className="block rounded-lg bg-brand-700 py-3 text-sm font-semibold text-white hover:bg-brand-800">
+              Download QR code
+            </a>
             <button
               type="button"
               onClick={() => {

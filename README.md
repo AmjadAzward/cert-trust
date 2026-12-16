@@ -11,7 +11,7 @@
 [![ThunderID](https://img.shields.io/badge/ThunderID-IAM_%2B_JWKS-0F766E?style=for-the-badge&logo=shield&logoColor=white)](https://thunderid.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_PGlite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Ed25519](https://img.shields.io/badge/Crypto-Ed25519_EdDSA-059669?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://datatracker.ietf.org/doc/html/rfc8032)
-[![Vitest](https://img.shields.io/badge/Tests-12_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-16_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
@@ -37,6 +37,12 @@ Built for the **ThunderID Community Challenge**.
 | [Verify](https://cert-trust.vercel.app/verify) | Paste a share link or token to check a certificate. | Public |
 
 Sign in through ThunderID before opening Issuer or Wallet. On phones and tablets, tap the menu icon beside the CertTrust logo to open navigation and account controls. The active page is highlighted, and browser tabs use the format `Student Wallet | CertTrust`. Verification result titles omit the recipient’s name and share token.
+
+### Finding and sharing certificates
+
+- In **Issuer → Issued** or **Wallet**, search by title or certificate code. Issuers can also search by recipient name or email. Students can search by issuer or institution. Filter by status and sort by date or title.
+- In **Wallet**, open a share link’s **QR** action and choose **Download QR code**. Anyone with that image can access the disclosed details while the link is active.
+- On **Verify**, choose a saved QR image or screenshot up to 10 MB. Your browser extracts the verification token locally and requests the result from CertTrust. Links from another installation must be opened on that site.
 
 ## Core Capabilities
 

@@ -1,5 +1,8 @@
 'use client';
 
+import { CertificateFilters } from '@/components/CertificateFilters';
+import { defaultFilters, filterCertificates } from '@/lib/certificateLookup';
+
 import {
   AlertTriangle,
   Award,
@@ -69,6 +72,8 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   const [tab, setTab] = useState<Tab>('issue');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [filters, setFilters] = useState(defaultFilters);
+  const visibleCertificates = filterCertificates(certificates, filters);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -260,6 +265,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       setRecipientName('');
       setRecipientEmail('');
       setRecipientUserId('');
+      setFilters(defaultFilters);
       setTab('certificates');
       await loadData();
     } catch (err) {
@@ -564,12 +570,17 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       {/* TAB: CERTIFICATES */}
       {!loading && tab === 'certificates' && (
         <div className="space-y-4">
+          {certificates.length > 0 && (
+            <CertificateFilters filters={filters} onChange={setFilters}
+            count={visibleCertificates.length} total={certificates.length}
+            placeholder="Search title, code or recipient" />
+          )}
           {certificates.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               No certificates issued yet.
             </div>
           ) : (
-            certificates.map((cert) => (
+            visibleCertificates.map((cert) => (
               <div
                 key={cert.id}
                 className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
