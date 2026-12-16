@@ -260,3 +260,57 @@ header .account-controls > button:last-child:hover {
   html:not([lang="en"]) :is(h1,h2,h3) { letter-spacing: normal; line-height: 1.4; }
   html:not([lang="en"]) .hero h1 { font-size:clamp(1.8rem,4vw,3.2rem); }
 }
+
+@media (width < 64rem) {
+  html:has(header[data-menu-open]) { overflow: hidden; }
+  header[data-menu-open] { height: 62px; flex-shrink: 0; }
+  header[data-menu-open] > div {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    border: 0;
+    border-radius: 0;
+    background: radial-gradient(ellipse at 90% 0, #8455ff24, transparent 55%), var(--surface);
+  }
+  header[data-menu-open] > div > button {
+    border: 1px solid var(--color-brand-200);
+    background: var(--color-brand-50);
+    color: var(--color-brand-800);
+    width: 3rem;
+    height: 3rem;
+  }
+  .mobile-panel {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 1rem;
+    padding: .4rem;
+  }
+  .mobile-panel nav { gap: .6rem; padding: clamp(.25rem, 4vh, 3rem) 0 1.5rem; }
+  .mobile-panel nav a {
+    min-height: clamp(3.5rem, 9dvh, 4.75rem);
+    padding: .8rem 1rem;
+    border-radius: 1.25rem;
+    font-size: clamp(1.15rem, 4vw, 1.45rem);
+    letter-spacing: -.025em;
+    gap: 1rem;
+  }
+  .mobile-panel nav a svg:first-child { width: 1.45rem; height: 1.45rem; }
+  .mobile-panel nav a[aria-current] {
+    background: linear-gradient(110deg,#5434d7,#7345e5);
+    color: white;
+    box-shadow: 0 7px 18px #5533d425;
+  }
+  .mobile-panel .account-controls { margin-top: auto; padding-top: 1.25rem; }
+  .mobile-panel .account-controls > button:last-child { margin-left: auto; min-height: 48px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-panel nav { animation: menu-enter .2s ease-out; }
+    @keyframes menu-enter { from { opacity: 0; transform: translateY(-8px); } }
+  }
+}

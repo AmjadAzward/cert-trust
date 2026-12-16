@@ -2,7 +2,7 @@
 import { T, PreferenceControls } from '@/components/Preferences';
 
 import { SignInButton, SignOutButton, SignedIn, SignedOut, UserDropdown } from '@thunderid/nextjs';
-import { House, Landmark, Menu, ScanLine, Wallet, X } from 'lucide-react';
+import { ChevronRight, House, Landmark, Menu, ScanLine, Wallet, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -18,14 +18,14 @@ export function Navbar() {
   const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
-  const header = useRef<HTMLElement>(null);
+
   const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    function dismiss(event: Event) {
-      if (!header.current?.contains(event.target as Node)) setOpen(false);
-    }
+    const background = document.querySelectorAll<HTMLElement>('main:not([inert]), footer:not([inert])');
+    background.forEach(element => { element.inert = true; });
+    toggle.current?.focus({ preventScroll: true });
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false);
@@ -35,23 +35,24 @@ export function Navbar() {
     const desktop = window.matchMedia('(min-width: 64rem)');
     const close = () => setOpen(false);
     desktop.addEventListener('change', close);
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('focusin', dismiss);
     document.addEventListener('keydown', escape);
     return () => {
       desktop.removeEventListener('change', close);
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('focusin', dismiss);
+      background.forEach(element => { element.inert = false; });
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
 
   return (
     <header
-      ref={header}
+      data-menu-open={open || undefined}
       className="no-print sticky top-3 z-30 mx-auto my-3 w-[calc(100%-1.5rem)] max-w-6xl"
     >
-      <div className="grid grid-cols-[1fr_auto] items-center rounded-[1.9rem] border border-slate-200 bg-white/95 px-2 py-2 shadow-[0_6px_24px_#1710390d] backdrop-blur-xl lg:grid-cols-[1fr_auto_1fr] lg:rounded-full lg:px-4 lg:py-3">
+      <div
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
+        aria-label={open ? 'Navigation' : undefined}
+        className="grid grid-cols-[1fr_auto] items-center rounded-[1.9rem] border border-slate-200 bg-white/95 px-2 py-2 shadow-[0_6px_24px_#1710390d] backdrop-blur-xl lg:grid-cols-[1fr_auto_1fr] lg:rounded-full lg:px-4 lg:py-3">
         <Link
           href="/"
           onClick={() => setOpen(false)}
@@ -73,7 +74,7 @@ export function Navbar() {
         </button>
         <div
           id="site-menu"
-          className={`${open ? 'block' : 'hidden'} col-span-2 max-h-[calc(100dvh-6rem)] overflow-y-auto px-2 pb-2 pt-3 lg:contents`}
+          className={open ? "mobile-panel lg:contents" : "hidden lg:contents"}
         >
           <nav aria-label="Main" className="grid gap-1 lg:flex">
             {destinations.map(({ href, label, icon: Icon }) => {
@@ -92,6 +93,7 @@ export function Navbar() {
                 >
                   <Icon aria-hidden="true" size={17} />
                   <T>{label}</T>
+                  <ChevronRight aria-hidden="true" className="ml-auto opacity-60 lg:hidden" size={19} />
                 </Link>
               );
             })}
