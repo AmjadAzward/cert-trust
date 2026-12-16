@@ -1,0 +1,99 @@
+-- CertTrust PostgreSQL Schema
+-- Works identically on local Docker Postgres, Supabase Postgres, and PGlite.
+-- Uses built-in PostgreSQL gen_random_uuid() (Postgres 13+).
+
+CREATE TABLE IF NOT EXISTS institutes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  country TEXT NOT NULL DEFAULT 'LK',
+  website TEXT,
+  thunderid_ou_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS certificate_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  institute_id UUID NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('course_completion', 'results', 'club_role')),
+  description TEXT NOT NULL DEFAULT '',
+  fields_schema JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_by TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (institute_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS certificates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  certificate_code TEXT NOT NULL UNIQUE,
+  institute_id UUID NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+  template_id UUID REFERENCES certificate_templates(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('course_completion', 'results', 'club_role')),
+  summary TEXT NOT NULL DEFAULT '',
+  issuer_user_id TEXT NOT NULL,
+  issuer_name TEXT NOT NULL,
+  recipient_email TEXT NOT NULL,
+  recipient_name TEXT NOT NULL,
+  recipient_user_id TEXT,
+  fields JSONB NOT NULL DEFAULT '{}'::jsonb,
+  field_salts JSONB NOT NULL DEFAULT '{}'::jsonb,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ,
+  canonical_payload TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  signing_key_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'valid' CHECK (status IN ('valid', 'revoked')),
+  revoked_at TIMESTAMPTZ,
+  revocation_reason TEXT,
+  revoked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_recipient_email
+  ON certificates (LOWER(recipient_email));
+
+CREATE INDEX IF NOT EXISTS idx_certificates_recipient_user_id
+  ON certificates (recipient_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_institute_id
+  ON certificates (institute_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS certificate_shares (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  certificate_id UUID NOT NULL REFERENCES certificates(id) ON DELETE CASCADE,
+  share_token TEXT NOT NULL UNIQUE,
+  holder_user_id TEXT NOT NULL,
+  holder_email TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT 'Employer Verification Link',
+  disclosed_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
+  expires_at TIMESTAMPTZ,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_certificate_shares_cert_id
+  ON certificate_shares (certificate_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  certificate_id UUID REFERENCES certificates(id) ON DELETE SET NULL,
+  share_id UUID REFERENCES certificate_shares(id) ON DELETE SET NULL,
+  event_type TEXT NOT NULL CHECK (
+    event_type IN ('issued', 'shared', 'share_revoked', 'verified_view', 'revoked', 'ai_draft_created')
+  ),
+  actor_id TEXT NOT NULL,
+  actor_role TEXT NOT NULL,
+  actor_email TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  ip_hash TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_events_created_at
+  ON audit_events (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_audit_events_certificate_id
+  ON audit_events (certificate_id, created_at DESC);

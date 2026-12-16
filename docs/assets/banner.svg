@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="CertTrust — Verifiable Certificates with ThunderID">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="50%" stop-color="#134e4a" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2dd4bf" />
+      <stop offset="50%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="18" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="18" fill="url(#grid)" />
+
+  <!-- Decorative glow -->
+  <circle cx="1040" cy="80" r="140" fill="#14b8a6" fill-opacity="0.14" />
+  <circle cx="160" cy="270" r="120" fill="#38bdf8" fill-opacity="0.12" />
+
+  <!-- Top accent bar -->
+  <rect x="0" y="0" width="1200" height="5" rx="2" fill="url(#accent)" />
+
+  <!-- Shield Emblem -->
+  <g transform="translate(72, 76)">
+    <rect x="0" y="0" width="96" height="96" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#5eead4" stroke-opacity="0.35" stroke-width="1.5" />
+    <path d="M48 16 L76 28 V50 C76 66 64 78 48 83 C32 78 20 66 20 50 V28 Z" fill="url(#shield)" />
+    <path d="M37 49 L45 57 L61 40" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="196" y="122" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="52" font-weight="800" fill="#ffffff" letter-spacing="-1">
+    CertTrust
+  </text>
+  <text x="196" y="162" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="21" font-weight="400" fill="#cbd5e1">
+    Tamper-Proof Digital Certificates with ThunderID IAM &amp; Ed25519 Selective Disclosure
+  </text>
+
+  <!-- Colorful Feature Pills -->
+  <g transform="translate(196, 198)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="168" height="32" rx="16" fill="#0d9488" fill-opacity="0.35" stroke="#2dd4bf" stroke-width="1" />
+    <text x="84" y="21" text-anchor="middle" fill="#99f6e4">THUNDERID RBAC</text>
+
+    <rect x="182" y="0" width="186" height="32" rx="16" fill="#0284c7" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1" />
+    <text x="275" y="21" text-anchor="middle" fill="#bae6fd">ED25519 + JWKS</text>
+
+    <rect x="382" y="0" width="224" height="32" rx="16" fill="#059669" fill-opacity="0.35" stroke="#34d399" stroke-width="1" />
+    <text x="494" y="21" text-anchor="middle" fill="#a7f3d0">SELECTIVE DISCLOSURE</text>
+
+    <rect x="620" y="0" width="194" height="32" rx="16" fill="#7c3aed" fill-opacity="0.35" stroke="#c4b5fd" stroke-width="1" />
+    <text x="717" y="21" text-anchor="middle" fill="#ede9fe">EN / SI / TA VERIFY</text>
+  </g>
+
+  <!-- Bottom strip -->
+  <text x="72" y="286" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13" fill="#94a3b8">
+    Issuer Console  |  Student Wallet &amp; QR Sharing  |  Zero-Account Employer Verification  |  Instant Revocation &amp; Audit Trail
+  </text>
+</svg>

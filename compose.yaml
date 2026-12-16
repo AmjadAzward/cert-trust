@@ -1,0 +1,69 @@
+# CertTrust Local Development Stack
+# Starts:
+#   1. ThunderID IAM (db-init -> setup -> gateway on https://localhost:8090)
+#   2. PostgreSQL 16 for CertTrust certificates, templates, shares, and audit log
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs thunderid-setup   # retrieve generated admin password
+
+services:
+  thunderid-db-init:
+    image: ghcr.io/thunder-id/thunderid-gateway:latest
+    command: sh -c "cp -r /opt/thunderid/database/* /data/"
+    volumes:
+      - thunderid-db:/data
+    restart: "no"
+
+  thunderid-setup:
+    image: ghcr.io/thunder-id/thunderid-gateway:latest
+    command: ./setup.sh
+    volumes:
+      - thunderid-db:/opt/thunderid/database
+      - thunderid-certs:/opt/thunderid/config/certs
+      - thunderid-secrets:/opt/thunderid/config/secrets
+    depends_on:
+      thunderid-db-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  thunderid:
+    image: ghcr.io/thunder-id/thunderid-gateway:latest
+    depends_on:
+      thunderid-setup:
+        condition: service_completed_successfully
+    ports:
+      - "8090:8090"
+    volumes:
+      - thunderid-db:/opt/thunderid/database
+      - thunderid-certs:/opt/thunderid/config/certs:ro
+      - thunderid-secrets:/opt/thunderid/config/secrets:ro
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-certtrust}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-certtrust_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-certtrust}
+    ports:
+      - "5432:5432"
+    volumes:
+      - certtrust-pg:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-certtrust} -d ${POSTGRES_DB:-certtrust}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  thunderid-db:
+    driver: local
+  thunderid-certs:
+    driver: local
+  thunderid-secrets:
+    driver: local
+  certtrust-pg:
+    driver: local

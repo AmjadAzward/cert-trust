@@ -1,0 +1,517 @@
+'use client';
+
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Printer,
+  QrCode,
+  Share2,
+  ShieldCheck,
+  Wallet as WalletIcon,
+} from 'lucide-react';
+import QRCode from 'qrcode';
+import { useCallback, useEffect, useState } from 'react';
+
+interface ShareLink {
+  id: string;
+  share_token: string;
+  label: string;
+  disclosed_fields: string[];
+  is_active: boolean;
+  expires_at: string | null;
+  created_at: string;
+}
+
+interface WalletCertificate {
+  id: string;
+  certificate_code: string;
+  institute_name: string;
+  title: string;
+  category: 'course_completion' | 'results' | 'club_role';
+  summary: string;
+  issuer_name: string;
+  recipient_name: string;
+  recipient_email: string;
+  issued_at: string;
+  status: 'valid' | 'revoked';
+  revocation_reason: string | null;
+  fields: Record<string, unknown>;
+  payload_hash: string;
+  signing_key_id: string;
+  shares: ShareLink[];
+}
+
+interface Props {
+  studentName: string;
+  studentEmail: string | null;
+  studentSub: string;
+}
+
+export function StudentWallet({ studentName, studentEmail, studentSub }: Props) {
+  const [certificates, setCertificates] = useState<WalletCertificate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Share builder modal / drawer state per certificate
+  const [activeCertId, setActiveCertId] = useState<string | null>(null);
+  const [shareLabel, setShareLabel] = useState('Employer Verification Link');
+  const [selectedFields, setSelectedFields] = useState<string[]>([]);
+  const [creatingShare, setCreatingShare] = useState(false);
+
+  // QR preview modal state
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrShareUrl, setQrShareUrl] = useState<string | null>(null);
+  const [qrTitle, setQrTitle] = useState<string>('');
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [printCert, setPrintCert] = useState<WalletCertificate | null>(null);
+
+  const fetchWalletCertificates = useCallback(async () => {
+    const res = await fetch('/api/wallet/certificates');
+    const data = (await res.json()) as {
+      certificates?: WalletCertificate[];
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to load wallet');
+    }
+    return data.certificates ?? [];
+  }, []);
+
+  const loadWallet = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setCertificates(await fetchWalletCertificates());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load wallet');
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchWalletCertificates]);
+
+  useEffect(() => {
+    let active = true;
+    fetchWalletCertificates()
+      .then((certs) => {
+        if (active) setCertificates(certs);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load wallet');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchWalletCertificates]);
+
+  function openShareBuilder(cert: WalletCertificate) {
+    setActiveCertId(cert.id);
+    setShareLabel('Employer Verification Link');
+    // Default: hide sensitive-looking keys such as `grade` or `gpa` so privacy is opt-in
+    const keys = Object.keys(cert.fields || {});
+    setSelectedFields(keys.filter((k) => !['grade', 'gpa'].includes(k.toLowerCase())));
+  }
+
+  async function handleCreateShare(certId: string) {
+    setCreatingShare(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/wallet/shares', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          certificateId: certId,
+          label: shareLabel.trim() || 'Employer Verification Link',
+          disclosedFields: selectedFields,
+        }),
+      });
+      const data = (await res.json()) as { share?: ShareLink; error?: string };
+      if (!res.ok || !data.share) {
+        throw new Error(data.error || 'Failed to create share link');
+      }
+      setActiveCertId(null);
+      await loadWallet();
+      await openQrModal(data.share.share_token, data.share.label);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create share link');
+    } finally {
+      setCreatingShare(false);
+    }
+  }
+
+  async function toggleShare(share: ShareLink) {
+    try {
+      const res = await fetch(`/api/wallet/shares/${share.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !share.is_active }),
+      });
+      if (!res.ok) throw new Error('Failed to update share status');
+      await loadWallet();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update share');
+    }
+  }
+
+  async function openQrModal(shareToken: string, title: string) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const url = `${origin}/verify/${shareToken}`;
+    const dataUrl = await QRCode.toDataURL(url, { width: 280, margin: 2 });
+    setQrDataUrl(dataUrl);
+    setQrShareUrl(url);
+    setQrTitle(title);
+  }
+
+  async function copyShareUrl(shareToken: string) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    await navigator.clipboard.writeText(`${origin}/verify/${shareToken}`);
+    setCopiedToken(shareToken);
+    setTimeout(() => setCopiedToken(null), 2000);
+  }
+
+  async function handlePrintCertificate(cert: WalletCertificate) {
+    const activeShare = cert.shares.find((s) => s.is_active) ?? cert.shares[0];
+    if (activeShare) {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const dataUrl = await QRCode.toDataURL(`${origin}/verify/${activeShare.share_token}`, {
+        width: 140,
+        margin: 1,
+      });
+      setQrDataUrl(dataUrl);
+    }
+    setPrintCert(cert);
+    setTimeout(() => window.print(), 150);
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
+      {/* Header */}
+      <div className="no-print rounded-xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
+            <WalletIcon className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Student Certificate Wallet</h1>
+            <p className="text-sm text-slate-600">
+              {studentName}
+              {studentEmail ? ` (${studentEmail})` : ''} &bull;{' '}
+              <span className="font-mono text-xs">{studentSub.slice(0, 12)}...</span>
+            </p>
+          </div>
+        </div>
+        <div className="text-xs text-slate-500">
+          Control exactly which attributes employers see before sharing.
+        </div>
+      </div>
+
+      {error && (
+        <div className="no-print rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {error}
+        </div>
+      )}
+
+      {/* Printable Certificate View (visible on print) */}
+      {printCert && (
+        <div className="hidden print:block print-certificate rounded-2xl bg-white p-10 space-y-6">
+          <div className="flex items-start justify-between border-b border-slate-200 pb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-teal-700">
+                {printCert.institute_name}
+              </p>
+              <h2 className="text-3xl font-bold text-slate-900 mt-1">{printCert.title}</h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Awarded to <span className="font-semibold">{printCert.recipient_name}</span>
+              </p>
+            </div>
+            {qrDataUrl && <img src={qrDataUrl} alt="Verification QR" className="h-28 w-28" />}
+          </div>
+          <p className="text-sm text-slate-700">{printCert.summary}</p>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            {Object.entries(printCert.fields || {}).map(([k, v]) => (
+              <div key={k} className="rounded border border-slate-200 p-3">
+                <div className="text-xs uppercase text-slate-500">{k}</div>
+                <div className="font-semibold text-slate-900">{String(v)}</div>
+              </div>
+            ))}
+          </div>
+          <div className="text-xs font-mono text-slate-500 border-t border-slate-200 pt-4">
+            Certificate ID: {printCert.certificate_code} &bull; Issued:{' '}
+            {new Date(printCert.issued_at).toLocaleDateString()} &bull; SHA-256:{' '}
+            {printCert.payload_hash}
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+          Loading your certificates...
+        </div>
+      ) : certificates.length === 0 ? (
+        <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center space-y-2">
+          <p className="font-semibold text-slate-800">No certificates in your wallet yet</p>
+          <p className="text-sm text-slate-500">
+            Certificates issued to <span className="font-mono">{studentEmail || studentSub}</span>{' '}
+            will appear here automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="no-print space-y-5">
+          {certificates.map((cert) => (
+            <div
+              key={cert.id}
+              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+            >
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+                      {cert.institute_name}
+                    </span>
+                    <span className="font-mono text-xs rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                      {cert.certificate_code}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        cert.status === 'valid'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {cert.status === 'valid' ? 'Valid' : 'Revoked'}
+                    </span>
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">{cert.title}</h2>
+                  <p className="text-sm text-slate-600">{cert.summary}</p>
+                  <p className="text-xs text-slate-500">
+                    Issued by {cert.issuer_name} on {new Date(cert.issued_at).toLocaleDateString()}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openShareBuilder(cert)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 cursor-pointer"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share / QR Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePrintCertificate(cert)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Print / PDF
+                  </button>
+                </div>
+              </div>
+
+              {/* Fields */}
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+                {Object.entries(cert.fields || {}).map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                  >
+                    <div className="text-slate-500 uppercase font-medium">{k}</div>
+                    <div className="font-semibold text-slate-900 mt-0.5">{String(v)}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Selective Disclosure Share Builder */}
+              {activeCertId === cert.id && (
+                <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-teal-950 flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-teal-700" />
+                      Selective Disclosure — Choose what the employer sees
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCertId(null)}
+                      className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Share Link Label
+                    </label>
+                    <input
+                      value={shareLabel}
+                      onChange={(e) => setShareLabel(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {Object.keys(cert.fields || {}).map((key) => {
+                      const checked = selectedFields.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() =>
+                            setSelectedFields(
+                              checked
+                                ? selectedFields.filter((f) => f !== key)
+                                : [...selectedFields, key],
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                            checked
+                              ? 'border-teal-600 bg-teal-700 text-white'
+                              : 'border-slate-300 bg-white text-slate-600'
+                          }`}
+                        >
+                          {checked ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          {key}: {checked ? String(cert.fields[key]) : 'Hidden'}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={creatingShare}
+                    onClick={() => handleCreateShare(cert.id)}
+                    className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 cursor-pointer disabled:opacity-50"
+                  >
+                    {creatingShare ? 'Generating...' : 'Generate Share Link & QR Code'}
+                  </button>
+                </div>
+              )}
+
+              {/* Existing Shares */}
+              {cert.shares.length > 0 && (
+                <div className="border-t border-slate-100 pt-3 space-y-2">
+                  <div className="text-xs font-semibold text-slate-600">
+                    Share Links ({cert.shares.length})
+                  </div>
+                  <div className="space-y-2">
+                    {cert.shares.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                      >
+                        <div>
+                          <span className="font-semibold text-slate-900">{s.label}</span>
+                          <span
+                            className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              s.is_active
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {s.is_active ? 'Active' : 'Disabled'}
+                          </span>
+                          <div className="text-slate-500 mt-0.5">
+                            Disclosed:{' '}
+                            {s.disclosed_fields.length > 0
+                              ? s.disclosed_fields.join(', ')
+                              : 'Core metadata only (all custom fields hidden)'}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openQrModal(s.share_token, s.label)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-100 cursor-pointer"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                            QR
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => copyShareUrl(s.share_token)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-100 cursor-pointer"
+                          >
+                            {copiedToken === s.share_token ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" /> Copy
+                              </>
+                            )}
+                          </button>
+                          <a
+                            href={`/verify/${s.share_token}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-100"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Open
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => toggleShare(s)}
+                            className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            {s.is_active ? 'Disable' : 'Enable'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* QR Modal */}
+      {qrDataUrl && qrShareUrl && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => {
+            setQrDataUrl(null);
+            setQrShareUrl(null);
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-slate-900">{qrTitle}</h3>
+            <p className="text-xs text-slate-500">
+              Scan this QR code with any camera to verify authenticity &amp; revocation status.
+            </p>
+            <img
+              src={qrDataUrl}
+              alt="Certificate verification QR code"
+              className="mx-auto rounded-lg border border-slate-200 p-2"
+            />
+            <div className="rounded-lg bg-slate-100 p-2 text-[11px] font-mono text-slate-700 break-all">
+              {qrShareUrl}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setQrDataUrl(null);
+                setQrShareUrl(null);
+              }}
+              className="w-full rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
