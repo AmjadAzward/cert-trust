@@ -22,3 +22,7 @@ thunderid/
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Deployment metadata
+.vercel/
+.env.production

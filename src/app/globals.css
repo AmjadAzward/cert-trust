@@ -42,7 +42,7 @@ main .thunderid-card {
   max-width: 100%;
 }
 .workspace-heading, .access {
-  background: linear-gradient(115deg, white 45%, #efeaff);
+  background: radial-gradient(circle at 94% 0%, #ddd5ff, transparent 35%), linear-gradient(115deg, white 25%, #f6f5ff);
   border: 1px solid var(--color-slate-200);
   box-shadow: var(--shadow-sm);
 }
@@ -55,8 +55,39 @@ main .thunderid-card {
 }
 .hero {
   overflow: hidden;
-  background: radial-gradient(ellipse 51% 105% at 79% 52%, #ded5ff, transparent 88%), linear-gradient(105deg,#fff,#f6f4ff);
-  border-bottom: 1px solid #e8e6f7;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse 48% 105% at 78% 56%, #6342dc, transparent 84%), #101027;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#ffffff35 .8px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(105deg, transparent 30%, black);
+}
+.orbit {
+  position: absolute;
+  width: 160%;
+  max-width: none;
+  left: -30%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -2;
+}
+.hero h1 span {
+  background: linear-gradient(102deg, #c3adff, #9faaff 64%, #87e4fa);
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .hero h1 span { color: CanvasText; }
+}
+@media (max-width: 63.99rem) {
+  .hero { background: radial-gradient(ellipse 90% 45% at 55% 88%, #6342dc, transparent), #101027; }
+  .orbit { mask-image: linear-gradient(transparent 15%, black 35%); }
 }
 .hero h1 { font-size: clamp(2rem, 5.15vw, 3.95rem); line-height: 1.09; letter-spacing: -.058em; }
 .sample {
@@ -75,7 +106,7 @@ main .thunderid-card {
   border-radius: 4cqw;
   box-shadow: 0 5cqw 10cqw #3825822b;
 }
-.sample::before { background: linear-gradient(130deg,#a48aff,#593cda); transform: rotate(8deg) translate(3%,2%); }
+.sample::before { border: 1px solid #ffffff55; background: linear-gradient(130deg,#b29bff,#593cda); transform: rotate(8deg) translate(3%,2%); }
 .paper {
   transform: rotate(-6deg);
   overflow: hidden;
@@ -105,7 +136,9 @@ main .thunderid-card {
   display: flex;
   align-items: center;
   gap: .5em;
-  background: white;
+  color: #065c4b;
+  border: 1px solid white;
+  background: #edfffa;
   padding: .8em 1.3em;
   font-size: 4cqw;
   font-weight: 800;
@@ -115,7 +148,11 @@ main .thunderid-card {
 .role svg:first-child { background: #eeeaff; color: #6044df; }
 .role:nth-child(2) svg:first-child { background: #e4f2ff; color: #2165d2; }
 .role:nth-child(3) svg:first-child { background: #ddf8ef; color: #087c66; }
-.role:hover { border-color: #bab0fa; box-shadow: 0 12px 28px #34228612; transform: translateY(-3px); }
+.role:hover svg:last-child { background: var(--color-brand-700); color: white; }
+.role:hover { border-color: #bab0fa; box-shadow: 0 12px 28px #34228612; }
+@media (prefers-reduced-motion: no-preference) {
+  .role:hover { transform: translateY(-3px); }
+}
 @media (max-width: 63.99rem) {
   .hero > div { max-width: 39rem; }
   .hero h1 { font-size: clamp(1.85rem, 9vw, 3.6rem); }

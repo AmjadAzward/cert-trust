@@ -10,6 +10,14 @@ const roles = [
 function SampleCertificate() {
   return (
     <div className="sample" aria-hidden="true">
+      <svg className="orbit" viewBox="0 0 600 600" fill="none">
+        {[194, 232, 270].map(r => <circle key={r} cx="300" cy="300" r={r} stroke="white" strokeOpacity=".18" />)}
+        <g fill="#dacaff">
+          <circle cx="300" cy="68" r="4" />
+          <circle cx="68" cy="300" r="3" />
+          <circle cx="462" cy="516" r="4" />
+        </g>
+      </svg>
       <div className="paper">
         <svg viewBox="0 0 400 260" fill="none" className="absolute inset-0">
           {Array.from({ length: 38 }, (_, i) => (
@@ -37,29 +45,29 @@ export default function HomePage() {
   return (
     <>
       <section className="hero">
-        <div className="mx-auto max-w-6xl px-5 grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] py-14 lg:py-24">
+        <div className="mx-auto max-w-6xl px-5 grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] py-12 lg:py-24">
           <div>
-            <div className="inline-flex items-center gap-2 text-brand-800 text-sm font-bold">
-              <ShieldCheck size={18} /> Secured by ThunderID
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-violet-100 text-xs font-semibold">
+              <ShieldCheck size={16} className="text-violet-300" /> Secured by ThunderID
             </div>
-            <h1 className="mt-5 font-extrabold">Digital certificates.<br/><span className="text-brand-700">Instant trust.</span></h1>
-            <p className="mt-6 max-w-lg text-slate-600 text-lg leading-relaxed">
+            <h1 className="mt-6 text-white font-extrabold">Digital certificates.<br/><span className="text-violet-300">Instant trust.</span></h1>
+            <p className="mt-6 max-w-lg text-slate-300 sm:text-lg leading-relaxed">
               Issue signed credentials, share only what you choose and verify any CertTrust certificate in seconds.
             </p>
             <div className="flex flex-wrap gap-3 mt-8 text-sm font-bold">
-              <Link href="/verify" className="inline-flex gap-3 items-center rounded-lg bg-brand-700 hover:bg-brand-800 text-white px-5 py-3.5">Verify a certificate <ArrowRight size={17}/></Link>
-              <Link href="/wallet" className="inline-flex gap-2 items-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-5 py-3.5"><Wallet size={17}/>Open wallet</Link>
+              <Link href="/verify" className="inline-flex gap-3 items-center rounded-full bg-brand-600 hover:bg-brand-700 text-white px-5 py-3.5">Verify a certificate <ArrowRight size={17}/></Link>
+              <Link href="/wallet" className="inline-flex gap-2 items-center rounded-full border border-white/25 bg-white/5 text-white hover:bg-white/15 px-5 py-3.5"><Wallet size={17}/>Open wallet</Link>
             </div>
           </div>
           <SampleCertificate />
         </div>
       </section>
-      <section aria-label="CertTrust tools" className="mx-auto max-w-6xl px-5 py-12 grid gap-5 md:grid-cols-3">
+      <section aria-label="CertTrust tools" className="mx-auto max-w-6xl px-5 py-10 grid gap-5 md:grid-cols-3">
         {roles.map(({ href, icon: Icon, title, description }) => (
           <Link key={href} href={href} className="role rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <Icon size={46} className="rounded-xl p-2.5" />
-              <ArrowUpRight className="text-slate-500" size={20}/>
+              <ArrowUpRight className="text-slate-500 rounded-full border border-slate-200 p-2" size={36}/>
             </div>
             <h2 className="mt-5 mb-2 text-xl font-extrabold">{title}</h2>
             <p className="text-sm text-slate-600 leading-relaxed">{description}</p>

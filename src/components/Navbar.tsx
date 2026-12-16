@@ -7,7 +7,7 @@ import {
   SignedOut,
   UserDropdown,
 } from '@thunderid/nextjs';
-import { Award, CheckCircle2, ShieldCheck, Wallet } from 'lucide-react';
+import { Award, CheckCircle2, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -36,10 +36,8 @@ export function Navbar() {
     <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 gap-2">
         <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2 font-bold text-slate-900 text-xl tracking-tight">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
+          <Link href="/" className="flex items-center gap-2 font-extrabold text-slate-900 text-xl tracking-tight">
+            <span aria-hidden="true" className="size-9 bg-[url('/icon.svg')] bg-cover" />
             <span>CertTrust</span>
           </Link>
 
@@ -58,7 +56,7 @@ export function Navbar() {
             </SignOutButton>
           </SignedIn>
           <SignedOut>
-            <SignInButton className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800 cursor-pointer">
+            <SignInButton className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-800 cursor-pointer">
               Sign in
             </SignInButton>
           </SignedOut>
