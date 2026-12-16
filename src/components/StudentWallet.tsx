@@ -1,7 +1,10 @@
 'use client';
+import { T } from '@/components/Preferences';
 
 import { CertificateFilters } from '@/components/CertificateFilters';
-import { defaultFilters, filterCertificates } from '@/lib/certificateLookup';
+import { Skeleton, Toast } from './Feedback';
+import type { Design } from '@/lib/design';
+import { certificateStatus, defaultFilters, filterCertificates } from '@/lib/certificateLookup';
 
 import {
   Check,
@@ -19,6 +22,9 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 
 interface ShareLink {
+  single_use: boolean;
+  consumed_at: string | null;
+  recent_views: string[];
   id: string;
   share_token: string;
   label: string;
@@ -29,6 +35,9 @@ interface ShareLink {
 }
 
 interface WalletCertificate {
+  design?: Design;
+  fields_schema?: { key: string; defaultSensitive: boolean }[];
+  expires_at: string | null;
   id: string;
   certificate_code: string;
   institute_name: string;
@@ -62,6 +71,13 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
 
   // Share builder modal / drawer state per certificate
   const [activeCertId, setActiveCertId] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(clock);
+  }, []);
+  const [expiry, setExpiry] = useState('');
+  const [singleUse, setSingleUse] = useState(false);
   const [shareLabel, setShareLabel] = useState('Employer Verification Link');
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [creatingShare, setCreatingShare] = useState(false);
@@ -116,13 +132,24 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
 
   function openShareBuilder(cert: WalletCertificate) {
     setActiveCertId(cert.id);
+    setExpiry('');
+    setSingleUse(false);
     setShareLabel('Employer Verification Link');
     // Default: hide sensitive-looking keys such as `grade` or `gpa` so privacy is opt-in
     const keys = Object.keys(cert.fields || {});
-    setSelectedFields(keys.filter((k) => !['grade', 'gpa'].includes(k.toLowerCase())));
+    const sensitive = new Set(
+      cert.fields_schema?.filter((field) => field.defaultSensitive).map((field) => field.key),
+    );
+    setSelectedFields(
+      keys.filter((k) => !sensitive.has(k) && !['grade', 'gpa'].includes(k.toLowerCase())),
+    );
   }
 
   async function handleCreateShare(certId: string) {
+    if (expiry && Date.parse(expiry) <= now) {
+      setError('Choose a future link expiry.');
+      return;
+    }
     setCreatingShare(true);
     setError(null);
     try {
@@ -132,6 +159,8 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
         body: JSON.stringify({
           certificateId: certId,
           label: shareLabel.trim() || 'Employer Verification Link',
+          singleUse,
+          expiresAt: expiry ? new Date(expiry).toISOString() : null,
           disclosedFields: selectedFields,
         }),
       });
@@ -180,7 +209,10 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
   }
 
   async function handlePrintCertificate(cert: WalletCertificate) {
-    const activeShare = cert.shares.find((s) => s.is_active) ?? cert.shares[0];
+    setQrDataUrl(null);
+    const activeShare = cert.shares.find(
+      (s) => s.is_active && !s.single_use && (!s.expires_at || Date.parse(s.expires_at) > now),
+    );
     if (activeShare) {
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const dataUrl = await QRCode.toDataURL(`${origin}/verify/${activeShare.share_token}`, {
@@ -202,7 +234,9 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
             <WalletIcon className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Student Certificate Wallet</h1>
+            <h1 className="text-2xl font-bold text-slate-900">
+              <T>{'Student Certificate Wallet'}</T>
+            </h1>
             <p className="text-sm text-slate-600">
               {studentName}
               {studentEmail ? ` (${studentEmail})` : ''} &bull;{' '}
@@ -211,10 +245,25 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
           </div>
         </div>
         <div className="text-xs text-slate-500">
-          Control exactly which attributes employers see before sharing.
+          <T>{'Control exactly which attributes employers see before sharing.'}</T>
         </div>
       </div>
 
+      {copiedToken && <Toast key={copiedToken}>Verification link copied</Toast>}
+      <details className="no-print rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="cursor-pointer text-sm font-bold">
+          <T>{'My ThunderID wallet card'}</T>
+        </summary>
+        <div className="mt-4 max-w-md space-y-3 rounded-2xl bg-linear-to-br from-indigo-950 via-violet-800 to-indigo-600 p-6 text-white">
+          <p className="text-xs uppercase tracking-widest">CertTrust · Wallet ID</p>
+          <h2 className="text-2xl font-bold">{studentName}</h2>
+          <p>{studentEmail}</p>
+          <p className="font-mono text-xs">{studentSub}</p>
+          <p className="text-xs">
+            <T>{'Linked to your ThunderID account. Does not certify enrollment.'}</T>
+          </p>
+        </div>
+      </details>
       {error && (
         <div className="no-print rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           {error}
@@ -247,29 +296,33 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
           </div>
           <div className="text-xs font-mono text-slate-500 border-t border-slate-200 pt-4">
             Certificate ID: {printCert.certificate_code} &bull; Issued:{' '}
-            {new Date(printCert.issued_at).toLocaleDateString()} &bull; SHA-256:{' '}
-            {printCert.payload_hash}
+            {new Date(printCert.issued_at).toLocaleDateString()} &bull; SHA-256: {printCert.payload_hash}
           </div>
         </div>
       )}
 
       {loading ? (
-        <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading your certificates...
-        </div>
+        <Skeleton />
       ) : certificates.length === 0 ? (
         <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center space-y-2">
-          <p className="font-semibold text-slate-800">No certificates in your wallet yet</p>
+          <p className="font-semibold text-slate-800">
+            <T>{'No certificates in your wallet yet'}</T>
+          </p>
           <p className="text-sm text-slate-500">
-            Certificates issued to <span className="font-mono">{studentEmail || studentSub}</span>{' '}
-            will appear here automatically.
+            <T>{'Certificates issued to'}</T>{' '}
+            <span className="font-mono">{studentEmail || studentSub}</span>{' '}
+            <T>{'will appear here automatically.'}</T>
           </p>
         </div>
       ) : (
         <div className="no-print space-y-5">
-          <CertificateFilters filters={filters} onChange={setFilters}
-            count={visibleCertificates.length} total={certificates.length}
-            placeholder="Search title, code or issuer" />
+          <CertificateFilters
+            filters={filters}
+            onChange={setFilters}
+            count={visibleCertificates.length}
+            total={certificates.length}
+            placeholder="Search title, code or issuer"
+          />
           {visibleCertificates.map((cert) => (
             <div
               key={cert.id}
@@ -286,18 +339,30 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        cert.status === 'valid'
+                        certificateStatus(cert) === 'valid'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-red-100 text-red-800'
                       }`}
                     >
-                      {cert.status === 'valid' ? 'Valid' : 'Revoked'}
+                      <T>
+                        {certificateStatus(cert) === 'valid'
+                          ? 'Valid'
+                          : certificateStatus(cert) === 'expired'
+                            ? 'Expired'
+                            : 'Revoked'}
+                      </T>
                     </span>
                   </div>
                   <h2 className="text-xl font-bold text-slate-900">{cert.title}</h2>
                   <p className="text-sm text-slate-600">{cert.summary}</p>
                   <p className="text-xs text-slate-500">
-                    Issued by {cert.issuer_name} on {new Date(cert.issued_at).toLocaleDateString()}
+                    {cert.expires_at && (
+                      <>
+                        <T>{'Expires'}</T> {new Date(cert.expires_at).toLocaleString()} ·{' '}
+                      </>
+                    )}
+                    <T>{'Issued by'}</T> {cert.issuer_name} on{' '}
+                    {new Date(cert.issued_at).toLocaleDateString()}
                   </p>
                 </div>
 
@@ -308,7 +373,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                     className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800 cursor-pointer"
                   >
                     <Share2 className="h-3.5 w-3.5" />
-                    Share / QR Code
+                    <T>{'Share / QR Code'}</T>
                   </button>
                   <button
                     type="button"
@@ -316,7 +381,20 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5" />
-                    Print / PDF
+                    <T>{'Print'}</T>
+                  </button>
+                  <button
+                    className="rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-800"
+                    onClick={async () => {
+                      try {
+                        const { downloadCertificate } = await import('@/lib/pdf');
+                        await downloadCertificate({ ...cert, status: certificateStatus(cert) });
+                      } catch {
+                        setError('PDF export failed. Try Print instead.');
+                      }
+                    }}
+                  >
+                    <T>{'Download PDF'}</T>
                   </button>
                 </div>
               </div>
@@ -340,20 +418,20 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-brand-950 flex items-center gap-1.5">
                       <ShieldCheck className="h-4 w-4 text-brand-700" />
-                      Selective Disclosure — Choose what the employer sees
+                      <T>{'Selective Disclosure — Choose what the employer sees'}</T>
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveCertId(null)}
                       className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
                     >
-                      Cancel
+                      <T>{'Cancel'}</T>
                     </button>
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Share Link Label
+                      <T>{'Share Link Label'}</T>
                     </label>
                     <input
                       value={shareLabel}
@@ -362,6 +440,23 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                     />
                   </div>
 
+                  <label className="block text-sm">
+                    <T>{'Link expiry (optional, local time)'}</T>
+                    <input
+                      type="datetime-local"
+                      value={expiry}
+                      onChange={(e) => setExpiry(e.target.value)}
+                      className="mt-1 block max-w-full rounded-lg border border-slate-300 bg-white p-2"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={singleUse}
+                      onChange={(e) => setSingleUse(e.target.checked)}
+                    />
+                    <T>{'Allow one verification only'}</T>
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     {Object.keys(cert.fields || {}).map((key) => {
                       const checked = selectedFields.includes(key);
@@ -382,7 +477,11 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                               : 'border-slate-300 bg-white text-slate-600'
                           }`}
                         >
-                          {checked ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          {checked ? (
+                            <Eye className="h-3.5 w-3.5" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          )}
                           {key}: {checked ? String(cert.fields[key]) : 'Hidden'}
                         </button>
                       );
@@ -395,7 +494,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                     onClick={() => handleCreateShare(cert.id)}
                     className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 cursor-pointer disabled:opacity-50"
                   >
-                    {creatingShare ? 'Generating...' : 'Generate Share Link & QR Code'}
+                    <T>{creatingShare ? 'Generating...' : 'Generate Share Link & QR Code'}</T>
                   </button>
                 </div>
               )}
@@ -404,7 +503,8 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
               {cert.shares.length > 0 && (
                 <div className="border-t border-slate-100 pt-3 space-y-2">
                   <div className="text-xs font-semibold text-slate-600">
-                    Share Links ({cert.shares.length})
+                    <T>{'Share Links ('}</T>
+                    {cert.shares.length})
                   </div>
                   <div className="space-y-2">
                     {cert.shares.map((s) => (
@@ -421,13 +521,45 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                                 : 'bg-slate-200 text-slate-600'
                             }`}
                           >
-                            {s.is_active ? 'Active' : 'Disabled'}
+                            <T>
+                              {s.consumed_at
+                                ? 'Used'
+                                : s.expires_at && Date.parse(s.expires_at) <= now
+                                  ? 'Expired'
+                                  : s.is_active
+                                    ? 'Active'
+                                    : 'Disabled'}
+                            </T>
                           </span>
                           <div className="text-slate-500 mt-0.5">
-                            Disclosed:{' '}
-                            {s.disclosed_fields.length > 0
-                              ? s.disclosed_fields.join(', ')
-                              : 'Core metadata only (all custom fields hidden)'}
+                            {s.single_use && (
+                              <p>
+                                <T>{'One-time verification'}</T>
+                              </p>
+                            )}
+                            {s.expires_at && (
+                              <p>
+                                <T>{'Expires'}</T> {new Date(s.expires_at).toLocaleString()}
+                              </p>
+                            )}
+                            <details className="my-2">
+                              <summary className="cursor-pointer text-brand-700">
+                                <T>{'Recent verification views'}</T>
+                              </summary>
+                              {s.recent_views?.length ? (
+                                s.recent_views.map((date, index) => (
+                                  <p key={index}>{new Date(date).toLocaleString()}</p>
+                                ))
+                              ) : (
+                                <T>No views yet</T>
+                              )}
+                            </details>
+                            <T>{'Disclosed:'}</T>{' '}
+                            {s.disclosed_fields.length > 0 ? (
+                              s.disclosed_fields.join(', ')
+                            ) : (
+                              <T>Core metadata only (all custom fields hidden)</T>
+                            )}
                           </div>
                         </div>
 
@@ -447,11 +579,11 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                           >
                             {copiedToken === s.share_token ? (
                               <>
-                                <Check className="h-3.5 w-3.5 text-emerald-600" /> Copied
+                                <Check className="h-3.5 w-3.5 text-emerald-600" /> <T>{'Copied'}</T>
                               </>
                             ) : (
                               <>
-                                <Copy className="h-3.5 w-3.5" /> Copy
+                                <Copy className="h-3.5 w-3.5" /> <T>{'Copy'}</T>
                               </>
                             )}
                           </button>
@@ -462,14 +594,15 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                             className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-100"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
-                            Open
+                            <T>{'Open'}</T>
                           </a>
                           <button
                             type="button"
+                            disabled={!!s.consumed_at}
                             onClick={() => toggleShare(s)}
                             className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-100 cursor-pointer"
                           >
-                            {s.is_active ? 'Disable' : 'Enable'}
+                            <T>{s.consumed_at ? 'Used' : s.is_active ? 'Disable' : 'Enable'}</T>
                           </button>
                         </div>
                       </div>
@@ -497,7 +630,9 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
           >
             <h3 className="text-lg font-bold text-slate-900">{qrTitle}</h3>
             <p className="text-xs text-slate-500">
-              Scan this QR code with any camera to verify authenticity &amp; revocation status.
+              <T>
+                {'Scan this QR code with any camera to verify authenticity &amp; revocation status.'}
+              </T>
             </p>
             <img
               src={qrDataUrl}
@@ -507,9 +642,12 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
             <div className="rounded-lg bg-slate-100 p-2 text-[11px] font-mono text-slate-700 break-all">
               {qrShareUrl}
             </div>
-            <a href={qrDataUrl} download="certtrust-verification.png"
-              className="block rounded-lg bg-brand-700 py-3 text-sm font-semibold text-white hover:bg-brand-800">
-              Download QR code
+            <a
+              href={qrDataUrl}
+              download="certtrust-verification.png"
+              className="block rounded-lg bg-brand-700 py-3 text-sm font-semibold text-white hover:bg-brand-800"
+            >
+              <T>{'Download QR code'}</T>
             </a>
             <button
               type="button"
@@ -519,7 +657,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
               }}
               className="w-full rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
             >
-              Close
+              <T>{'Close'}</T>
             </button>
           </div>
         </div>

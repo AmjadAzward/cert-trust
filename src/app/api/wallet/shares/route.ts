@@ -35,14 +35,12 @@ export async function POST(request: NextRequest) {
     holderEmail: session.email || '',
     label: parsed.data.label,
     disclosedFields: parsed.data.disclosedFields,
+    singleUse: parsed.data.singleUse,
     expiresAt: parsed.data.expiresAt ?? null,
   });
 
   if (!share) {
-    return NextResponse.json(
-      { error: 'Certificate not found in your wallet' },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: 'Certificate not found in your wallet' }, { status: 404 });
   }
 
   return NextResponse.json({ share }, { status: 201 });

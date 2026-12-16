@@ -97,3 +97,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_events_created_at
 
 CREATE INDEX IF NOT EXISTS idx_audit_events_certificate_id
   ON audit_events (certificate_id, created_at DESC);
+
+ALTER TABLE certificate_shares ADD COLUMN IF NOT EXISTS single_use BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE certificate_shares ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ;
+ALTER TABLE certificate_templates ADD COLUMN IF NOT EXISTS design JSONB;
+CREATE INDEX IF NOT EXISTS audit_share_views ON audit_events (share_id, created_at DESC)
+  WHERE event_type = 'verified_view';

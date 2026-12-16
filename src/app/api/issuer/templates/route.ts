@@ -25,7 +25,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
   if (!canManageTemplates(session)) {
-    return NextResponse.json({ error: 'Forbidden: certtrust:templates:manage required' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Forbidden: certtrust:templates:manage required' },
+      { status: 403 },
+    );
   }
 
   let body: unknown;
@@ -51,6 +54,7 @@ export async function POST(request: NextRequest) {
       category: parsed.data.category,
       description: parsed.data.description,
       fieldsSchema: parsed.data.fieldsSchema,
+      design: parsed.data.design,
       createdBy: session.sub,
     });
     return NextResponse.json({ template }, { status: 201 });

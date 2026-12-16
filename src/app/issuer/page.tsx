@@ -1,3 +1,4 @@
+import { T } from '@/components/Preferences';
 import { Landmark } from 'lucide-react';
 import { SignInButton } from '@thunderid/nextjs';
 import { ShieldAlert } from 'lucide-react';
@@ -17,13 +18,14 @@ export default async function IssuerPage() {
     return (
       <div className="access text-center space-y-5">
         <Landmark className="mx-auto rounded-2xl p-3 bg-brand-50 text-brand-700" size={56} />
-        <h1 className="text-2xl font-bold text-slate-900">Issuer console</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          <T>{'Issuer console'}</T>
+        </h1>
         <p className="text-sm text-slate-600">
-          Sign in with your issuer account to manage templates and issue
-          certificates.
+          Sign in with your issuer account to manage templates and issue certificates.
         </p>
         <SignInButton className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer">
-          Sign in with ThunderID
+          <T>{'Sign in with ThunderID'}</T>
         </SignInButton>
       </div>
     );
@@ -50,8 +52,7 @@ export default async function IssuerPage() {
             <div>roles: {session.roles.length ? session.roles.join(', ') : 'none'}</div>
             <div>groups: {session.groups.length ? session.groups.join(', ') : 'none'}</div>
             <div>
-              permissions:{' '}
-              {session.permissions.length ? session.permissions.join(', ') : 'none'}
+              permissions: {session.permissions.length ? session.permissions.join(', ') : 'none'}
             </div>
           </div>
           <div className="flex gap-3">
@@ -59,13 +60,13 @@ export default async function IssuerPage() {
               href="/wallet"
               className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"
             >
-              Go to Student Wallet
+              <T>{'Go to Student Wallet'}</T>
             </Link>
             <Link
               href="/"
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
             >
-              Back Home
+              <T>{'Back Home'}</T>
             </Link>
           </div>
         </div>

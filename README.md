@@ -11,7 +11,7 @@
 [![ThunderID](https://img.shields.io/badge/ThunderID-IAM_%2B_JWKS-0F766E?style=for-the-badge&logo=shield&logoColor=white)](https://thunderid.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_PGlite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Ed25519](https://img.shields.io/badge/Crypto-Ed25519_EdDSA-059669?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://datatracker.ietf.org/doc/html/rfc8032)
-[![Vitest](https://img.shields.io/badge/Tests-16_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-20_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
@@ -43,6 +43,30 @@ Sign in through ThunderID before opening Issuer or Wallet. On phones and tablets
 - In **Issuer → Issued** or **Wallet**, search by title or certificate code. Issuers can also search by recipient name or email. Students can search by issuer or institution. Filter by status and sort by date or title.
 - In **Wallet**, open a share link’s **QR** action and choose **Download QR code**. Anyone with that image can access the disclosed details while the link is active.
 - On **Verify**, choose a saved QR image or screenshot up to 10 MB. Your browser extracts the verification token locally and requests the result from CertTrust. Links from another installation must be opened on that site.
+
+## Try the new workflows
+
+[Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Hide the grade, verify the sample, then change its course or simulate revocation and verify again. All demo data and keys are temporary.
+
+| Where | Workflow |
+| --- | --- |
+| Issuer → Analytics | Switch between 7 and 30 UTC days. Select issued certificates, verification requests or revocations to update the chart and daily counts. Requests can include repeat visits. |
+| Issuer → Templates | Preview a classic or modern layout, add a logo, choose the accent color and enter a signer name. Select the saved template during issuance to style the wallet PDF. The signer name is decorative. The Ed25519 signature authenticates the record. |
+| Issuer → Bulk CSV | Download the [sample file](public/certificates.csv), replace the sample recipients and review the preview. Confirm once to sign up to 200 records in one transaction. Use an ISO timestamp with timezone in an optional `expiresAt` column. Other custom column names must use lowercase snake case. |
+| Issuer → Issued → Renew | Review the prefilled record and choose a future expiry. Signing creates a replacement with a new ID. Revoke the original separately if appropriate. |
+| Wallet | View the signed-in account card, print the detailed record or download a styled PDF. The account card does not establish enrollment. |
+| Wallet → Share | Set a link expiry or allow one verification. A preview does not spend the link. The first confirmed opening does. Recent views lists the last ten verification timestamps for the link. |
+| Verify | Scan with the camera, read an image or paste a token. Camera access requires permission and HTTPS or localhost. |
+
+Use the navigation controls to switch English, Sinhala and Tamil or cycle system, dark and light themes. Some technical feedback and provider screens use their own language settings. Install from your browser’s install or Add to Home Screen menu where supported. The app requires a connection for accounts and verification.
+
+### Draft assistant
+
+Drafting uses local wording templates by default. Optional cloud wording requires `OPENAI_API_KEY` and explicit opt-in for the individual draft. Only the certificate title and category go to OpenAI. Keep private information out of titles and public summaries.
+
+For a ThunderID service identity, assign only `certtrust:drafts:create`, enable client credentials, and configure `THUNDERID_DRAFT_CLIENT_ID` and `THUNDERID_DRAFT_CLIENT_SECRET` on the server. The API verifies the resulting token against the CertTrust audience. A draft-only bearer token can also call `POST /api/issuer/ai-draft` directly. Issuance requires a separate issuer session.
+
+Existing deployments must run `npm run db:migrate` before enabling these features. The migration adds template designs and one-time share state without changing existing link behavior.
 
 ## Core Capabilities
 
@@ -256,7 +280,6 @@ For a separate deployment, use [the environment example](.env.example) as a list
 
 - [ ] Optional ThunderID OpenID4VCI Student Identity Pass alongside per-certificate credentials
 - [ ] Multi-institute onboarding and key rotation management (`/.well-known/certtrust-keys.json` multi-key JWKS)
-- [ ] Batch CSV issuance for university graduation cohorts
 - [ ] Redis-backed distributed rate limiting for multi-region serverless deployments
 
 ---

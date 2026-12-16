@@ -6,11 +6,7 @@ import {
 } from './crypto';
 
 export type VerificationState =
-  | 'valid'
-  | 'revoked'
-  | 'expired'
-  | 'invalid_signature'
-  | 'not_found';
+  'confirm' | 'valid' | 'revoked' | 'expired' | 'invalid_signature' | 'not_found';
 
 export interface VerifiableShareInput {
   shareId: string;
@@ -97,11 +93,7 @@ export function evaluateShareVerification(
 
   const cert = input.certificate;
   const publicKeyPem = options?.publicKeyPem ?? getSigningKeyMaterial().publicKeyPem;
-  const signatureValid = verifyCertificateSignature(
-    cert.canonicalPayload,
-    cert.signature,
-    publicKeyPem,
-  );
+  const signatureValid = verifyCertificateSignature(cert.canonicalPayload, cert.signature, publicKeyPem);
 
   let envelope: SignedCertificateEnvelope | null = null;
   try {

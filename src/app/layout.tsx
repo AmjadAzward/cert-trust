@@ -1,3 +1,6 @@
+import { T } from '@/components/Preferences';
+import { cookies } from 'next/headers';
+import { PreferencesProvider } from '@/components/Preferences';
 import { ThunderIDProvider } from '@thunderid/nextjs/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,29 +17,32 @@ export const metadata: Metadata = {
     'Issue tamper-proof Ed25519-signed digital certificates, manage selective-disclosure student wallets, and verify credentials instantly with ThunderID.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const jar = await cookies();
+  const lang = jar.get('ct-lang')?.value ?? 'en';
+  const theme = jar.get('ct-theme')?.value ?? 'system';
   return (
-    <html lang="en">
+    <html lang={['si', 'ta'].includes(lang) ? lang : 'en'} data-theme={theme}>
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
-        <ThunderIDProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <footer className="no-print border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-            <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span>
-                CertTrust &bull; Ed25519 signatures &amp; ThunderID IAM
-              </span>
-              <div className="flex items-center gap-4">
-                <a href="/.well-known/certtrust-keys.json" className="hover:text-brand-700 underline">
-                  Public JWKS Keys
-                </a>
-                <Link href="/verify" className="hover:text-brand-700 underline">
-                  Verify a Certificate
-                </Link>
+        <PreferencesProvider language={lang} mode={theme}>
+          <ThunderIDProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <footer className="no-print border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+              <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <span>CertTrust &bull; Ed25519 signatures &amp; ThunderID IAM</span>
+                <div className="flex items-center gap-4">
+                  <a href="/.well-known/certtrust-keys.json" className="hover:text-brand-700 underline">
+                    Public JWKS Keys
+                  </a>
+                  <Link href="/verify" className="hover:text-brand-700 underline">
+                    <T>{'Verify a Certificate'}</T>
+                  </Link>
+                </div>
               </div>
-            </div>
-          </footer>
-        </ThunderIDProvider>
+            </footer>
+          </ThunderIDProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

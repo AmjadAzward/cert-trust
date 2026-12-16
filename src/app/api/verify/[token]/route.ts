@@ -4,10 +4,7 @@ import { checkRateLimit, hashIpAddress } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ token: string }> },
-) {
+async function verify(request: NextRequest, context: { params: Promise<{ token: string }> }) {
   const ipHash = hashIpAddress(
     request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
   );
@@ -38,6 +35,7 @@ export async function GET(
 
   const result = await verifyPublicShareToken(trimmed, {
     recordAudit: true,
+    consume: request.method === 'POST' && request.headers.get('x-certtrust-confirm') === 'yes',
     ipHash,
   });
 
@@ -51,3 +49,5 @@ export async function GET(
     },
   });
 }
+
+export { verify as GET, verify as POST };

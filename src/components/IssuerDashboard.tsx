@@ -1,12 +1,19 @@
 'use client';
+import { T, usePreferences } from '@/components/Preferences';
 
+import { Activity, type Day } from './Activity';
+import { BulkIssue } from './BulkIssue';
+import { Designer } from './Designer';
+import { Skeleton, Toast } from './Feedback';
+import { standardDesign } from '@/lib/design';
 import { CertificateFilters } from '@/components/CertificateFilters';
-import { defaultFilters, filterCertificates } from '@/lib/certificateLookup';
+import { certificateStatus, defaultFilters, filterCertificates } from '@/lib/certificateLookup';
 
 import {
+  ChartColumn,
+  Upload,
   AlertTriangle,
   Award,
-  CheckCircle2,
   FileText,
   History,
   Plus,
@@ -33,6 +40,9 @@ interface Template {
 }
 
 interface Certificate {
+  expires_at: string | null;
+  template_id: string | null;
+  recipient_user_id: string | null;
   id: string;
   certificate_code: string;
   title: string;
@@ -66,9 +76,15 @@ interface Props {
   instituteName: string;
 }
 
-type Tab = 'issue' | 'certificates' | 'templates' | 'audit';
+type Tab = 'activity' | 'bulk' | 'issue' | 'certificates' | 'templates' | 'audit';
 
 export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Props) {
+  const { translate } = usePreferences();
+  const [days, setDays] = useState<Day[]>([]);
+  const [renewing, setRenewing] = useState(false);
+  const [expiry, setExpiry] = useState('');
+  const [cloud, setCloud] = useState(false);
+  const [design, setDesign] = useState(standardDesign);
   const [tab, setTab] = useState<Tab>('issue');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
@@ -125,12 +141,13 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
     const [tplJson, certJson, auditJson] = await Promise.all([
       tplRes.json() as Promise<{ templates: Template[] }>,
       certRes.json() as Promise<{ certificates: Certificate[] }>,
-      auditRes.json() as Promise<{ events: AuditEvent[] }>,
+      auditRes.json() as Promise<{ events: AuditEvent[]; days: Day[] }>,
     ]);
 
     return {
       templates: tplJson.templates ?? [],
       certificates: certJson.certificates ?? [],
+      days: auditJson.days ?? [],
       events: auditJson.events ?? [],
     };
   }, []);
@@ -142,6 +159,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       const data = await fetchIssuerWorkspace();
       setTemplates(data.templates);
       setCertificates(data.certificates);
+      setDays(data.days);
       setAuditEvents(data.events);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard data');
@@ -157,6 +175,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
         if (!active) return;
         setTemplates(data.templates);
         setCertificates(data.certificates);
+        setDays(data.days);
         setAuditEvents(data.events);
       })
       .catch((err) => {
@@ -194,10 +213,6 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
     setDraftingAi(true);
     setError(null);
     try {
-      const fieldsObj: Record<string, string> = {};
-      for (const f of fieldEntries) {
-        if (f.key.trim() && f.value.trim()) fieldsObj[f.key.trim()] = f.value.trim();
-      }
       const res = await fetch('/api/issuer/ai-draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -205,13 +220,14 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           category,
           title,
           recipientName: recipientName || undefined,
-          fields: fieldsObj,
+          cloud,
         }),
       });
       const data = (await res.json()) as { draft?: string; error?: string; note?: string };
       if (!res.ok || !data.draft) {
         throw new Error(data.error || 'AI draft failed');
       }
+      setCloud(false);
       setSummary(data.draft);
       setNotice(data.note || 'Draft inserted. Review before issuing.');
       void loadData();
@@ -224,6 +240,10 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
   async function handleIssueSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (expiry && Date.parse(expiry) <= Date.now()) {
+      setError('Choose a future expiry date.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setNotice(null);
@@ -246,6 +266,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           category,
           summary,
           recipientName,
+          expiresAt: expiry ? new Date(expiry).toISOString() : null,
           recipientEmail,
           recipientUserId: recipientUserId.trim() || null,
           fields,
@@ -260,6 +281,8 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       setNotice(
         `Issued & Ed25519-signed certificate ${data.certificate.certificate_code} for ${data.certificate.recipient_name}.`,
       );
+      setRenewing(false);
+      setExpiry('');
       setTitle('');
       setSummary('');
       setRecipientName('');
@@ -310,6 +333,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: tplName,
+          design,
           category: tplCategory,
           description: tplDescription,
           fieldsSchema: tplFields.filter((f) => f.key.trim() && f.label.trim()),
@@ -331,14 +355,16 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex flex-col gap-4 workspace-heading rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
             {instituteName}
           </p>
-          <h1 className="text-2xl font-bold text-slate-900">Issuer Console</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            <T>{'Issuer Console'}</T>
+          </h1>
           <p className="text-sm text-slate-600">
-            Signed in as <span className="font-medium text-slate-800">{issuerName}</span>
+            <T>{'Signed in as'}</T> <span className="font-medium text-slate-800">{issuerName}</span>
             {issuerEmail ? ` (${issuerEmail})` : ''}
           </p>
         </div>
@@ -346,10 +372,12 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['issue', 'Issue Certificate', Plus],
-              ['certificates', `Issued (${certificates.length})`, Award],
-              ['templates', `Templates (${templates.length})`, FileText],
-              ['audit', `Audit Trail (${auditEvents.length})`, History],
+              ['issue', translate('Issue Certificate'), Plus],
+              ['certificates', `${translate('Issued')} (${certificates.length})`, Award],
+              ['templates', `${translate('Templates')} (${templates.length})`, FileText],
+              ['activity', translate('Analytics'), ChartColumn],
+              ['bulk', translate('Bulk CSV'), Upload],
+              ['audit', `${translate('Audit Trail')} (${auditEvents.length})`, History],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -376,18 +404,19 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
         </div>
       )}
 
-      {notice && (
-        <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>{notice}</span>
-        </div>
+      {notice && <Toast key={notice}>{notice}</Toast>}
+      {loading && <Skeleton />}
+      {!loading && tab === 'activity' && <Activity days={days} />}
+      {!loading && tab === 'bulk' && (
+        <BulkIssue
+          done={(count) => {
+            setFilters(defaultFilters);
+            setTab('certificates');
+            setNotice(`Issued ${count} certificates.`);
+            void loadData();
+          }}
+        />
       )}
-
-      {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading issuer workspace...
-        </div>
-      ) : null}
 
       {/* TAB: ISSUE */}
       {!loading && tab === 'issue' && (
@@ -395,17 +424,31 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           onSubmit={handleIssueSubmit}
           className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6"
         >
+          {renewing && (
+            <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
+              Renewal creates a new certificate. Set a future expiry before signing.
+              <button
+                type="button"
+                className="ml-3 font-bold underline"
+                onClick={() => setRenewing(false)}
+              >
+                Switch to standard issuance
+              </button>
+            </div>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Template (optional)
+                <T>{'Template (optional)'}</T>
               </label>
               <select
                 value={selectedTemplateId}
                 onChange={(e) => handleSelectTemplate(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="">Custom certificate (no template)</option>
+                <option value="">
+                  <T>{'Custom certificate (no template)'}</T>
+                </option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ({t.category})
@@ -415,7 +458,9 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <T>{'Category'}</T>
+              </label>
               <select
                 value={category}
                 onChange={(e) =>
@@ -423,15 +468,21 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="course_completion">Course Completion</option>
-                <option value="results">Examination Results</option>
-                <option value="club_role">Club &amp; Society Role</option>
+                <option value="course_completion">
+                  <T>{'Course Completion'}</T>
+                </option>
+                <option value="results">
+                  <T>{'Examination Results'}</T>
+                </option>
+                <option value="club_role">
+                  <T>{'Club &amp; Society Role'}</T>
+                </option>
               </select>
             </div>
 
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Certificate Title *
+                <T>{'Certificate Title *'}</T>
               </label>
               <input
                 required
@@ -444,7 +495,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Student Full Name *
+                <T>{'Student Full Name *'}</T>
               </label>
               <input
                 required
@@ -457,7 +508,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Student Email *
+                <T>{'Student Email *'}</T>
               </label>
               <input
                 required
@@ -471,7 +522,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                ThunderID User ID (optional — auto-links by email if omitted)
+                <T>{'ThunderID User ID (optional — auto-links by email if omitted)'}</T>
               </label>
               <input
                 value={recipientUserId}
@@ -482,9 +533,23 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             </div>
 
             <div className="md:col-span-2">
-              <div className="flex items-center justify-between mb-1">
+              <label className="mb-4 block text-sm">
+                <T>{'Certificate expiry (optional, local time)'}</T>
+                <input
+                  type="datetime-local"
+                  required={renewing}
+                  value={expiry}
+                  onChange={(e) => setExpiry(e.target.value)}
+                  className="mt-1 block max-w-full rounded-lg border border-slate-200 p-2"
+                />
+              </label>
+              <label className="mb-3 flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={cloud} onChange={(e) => setCloud(e.target.checked)} />
+                <T>{'Use OpenAI for this draft if configured. Sends the title and category only.'}</T>
+              </label>
+              <div className="flex flex-wrap items-center justify-between mb-1">
                 <label className="block text-xs font-semibold text-slate-700">
-                  Citation / Summary Wording
+                  <T>{'Citation / Summary Wording'}</T>
                 </label>
                 <button
                   type="button"
@@ -493,7 +558,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                   className="inline-flex items-center gap-1 rounded-md border border-brand-300 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-100 cursor-pointer disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {draftingAi ? 'Drafting...' : 'AI Draft Wording (Draft-Only)'}
+                  <T>{draftingAi ? 'Drafting...' : cloud ? 'Draft with AI' : 'Draft locally'}</T>
                 </button>
               </div>
               <textarea
@@ -509,14 +574,14 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900">
-                Certificate Fields (Selectively Disclosable)
+                <T>{'Certificate Fields (Selectively Disclosable)'}</T>
               </h3>
               <button
                 type="button"
                 onClick={() => setFieldEntries([...fieldEntries, { key: '', value: '' }])}
                 className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
               >
-                + Add field
+                <T>{'+ Add field'}</T>
               </button>
             </div>
             <div className="space-y-2">
@@ -561,7 +626,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               disabled={submitting}
               className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Signing & Issuing...' : 'Sign with Ed25519 & Issue Certificate'}
+              <T>{submitting ? 'Signing & Issuing...' : 'Sign with Ed25519 & Issue Certificate'}</T>
             </button>
           </div>
         </form>
@@ -571,13 +636,17 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
       {!loading && tab === 'certificates' && (
         <div className="space-y-4">
           {certificates.length > 0 && (
-            <CertificateFilters filters={filters} onChange={setFilters}
-            count={visibleCertificates.length} total={certificates.length}
-            placeholder="Search title, code or recipient" />
+            <CertificateFilters
+              filters={filters}
+              onChange={setFilters}
+              count={visibleCertificates.length}
+              total={certificates.length}
+              placeholder="Search title, code or recipient"
+            />
           )}
           {certificates.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No certificates issued yet.
+              <T>{'No certificates issued yet.'}</T>
             </div>
           ) : (
             visibleCertificates.map((cert) => (
@@ -593,12 +662,18 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          cert.status === 'valid'
+                          certificateStatus(cert) === 'valid'
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-red-100 text-red-800'
                         }`}
                       >
-                        {cert.status.toUpperCase()}
+                        <T>
+                          {certificateStatus(cert) === 'valid'
+                            ? 'Valid'
+                            : certificateStatus(cert) === 'expired'
+                              ? 'Expired'
+                              : 'Revoked'}
+                        </T>
                       </span>
                       <span className="text-xs text-slate-500">
                         {new Date(cert.issued_at).toLocaleDateString()}
@@ -606,11 +681,44 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                     </div>
                     <h3 className="text-lg font-semibold text-slate-900 mt-1">{cert.title}</h3>
                     <p className="text-sm text-slate-600">
-                      Recipient: <span className="font-medium">{cert.recipient_name}</span> (
+                      <T>{'Recipient:'}</T> <span className="font-medium">{cert.recipient_name}</span> (
                       {cert.recipient_email})
                     </p>
                   </div>
 
+                  {cert.expires_at && (
+                    <p className="text-xs">
+                      <T>{'Expires'}</T> {new Date(cert.expires_at).toLocaleString()}
+                    </p>
+                  )}
+                  {cert.status === 'valid' && (
+                    <button
+                      className="self-start rounded-xl bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700"
+                      onClick={() => {
+                        setSelectedTemplateId(cert.template_id ?? '');
+                        setTitle(cert.title);
+                        setSummary(cert.summary);
+                        setRecipientName(cert.recipient_name);
+                        setRecipientEmail(cert.recipient_email);
+                        setRecipientUserId(cert.recipient_user_id ?? '');
+                        setCategory(cert.category);
+                        setFieldEntries(
+                          Object.entries(cert.fields).map(([key, value]) => ({
+                            key,
+                            value: String(value),
+                          })),
+                        );
+                        setRenewing(true);
+                        setExpiry('');
+                        setTab('issue');
+                        setNotice(
+                          'Review the new expiry before issuing a replacement. The original stays unchanged.',
+                        );
+                      }}
+                    >
+                      <T>{'Renew'}</T>
+                    </button>
+                  )}
                   {cert.status === 'valid' && (
                     <button
                       type="button"
@@ -621,14 +729,14 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer self-start"
                     >
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      Revoke Certificate
+                      <T>{'Revoke Certificate'}</T>
                     </button>
                   )}
                 </div>
 
                 {cert.status === 'revoked' && cert.revocation_reason && (
                   <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                    Revocation reason: {cert.revocation_reason}
+                    <T>{'Revocation reason:'}</T> {cert.revocation_reason}
                   </p>
                 )}
 
@@ -645,14 +753,14 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                       onClick={() => handleRevoke(cert.id)}
                       className="rounded-lg bg-red-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-800 cursor-pointer"
                     >
-                      Confirm Revoke
+                      <T>{'Confirm Revoke'}</T>
                     </button>
                     <button
                       type="button"
                       onClick={() => setRevokingId(null)}
                       className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer"
                     >
-                      Cancel
+                      <T>{'Cancel'}</T>
                     </button>
                   </div>
                 )}
@@ -684,10 +792,13 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             onSubmit={handleCreateTemplate}
             className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
           >
-            <h2 className="text-lg font-semibold text-slate-900">Create Certificate Template</h2>
+            <h2 className="text-lg font-semibold text-slate-900">
+              <T>{'Create Certificate Template'}</T>
+            </h2>
+            <Designer design={design} onChange={setDesign} title={tplName} institute={instituteName} />
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Template Name *
+                <T>{'Template Name *'}</T>
               </label>
               <input
                 required
@@ -698,7 +809,9 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <T>{'Category'}</T>
+              </label>
               <select
                 value={tplCategory}
                 onChange={(e) =>
@@ -706,14 +819,20 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="course_completion">Course Completion</option>
-                <option value="results">Examination Results</option>
-                <option value="club_role">Club &amp; Society Role</option>
+                <option value="course_completion">
+                  <T>{'Course Completion'}</T>
+                </option>
+                <option value="results">
+                  <T>{'Examination Results'}</T>
+                </option>
+                <option value="club_role">
+                  <T>{'Club &amp; Society Role'}</T>
+                </option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Description
+                <T>{'Description'}</T>
               </label>
               <textarea
                 rows={2}
@@ -724,7 +843,9 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
             </div>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-semibold text-slate-700">Schema Fields</span>
+                <span className="text-xs font-semibold text-slate-700">
+                  <T>{'Schema Fields'}</T>
+                </span>
                 <button
                   type="button"
                   onClick={() =>
@@ -735,7 +856,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                   }
                   className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
                 >
-                  + Add field
+                  <T>{'+ Add field'}</T>
                 </button>
               </div>
               {tplFields.map((f, idx) => (
@@ -770,7 +891,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                         setTplFields(next);
                       }}
                     />
-                    Sensitive
+                    <T>{'Sensitive'}</T>
                   </label>
                 </div>
               ))}
@@ -779,7 +900,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
               type="submit"
               className="w-full rounded-lg bg-brand-700 py-2 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer"
             >
-              Save Template
+              <T>{'Save Template'}</T>
             </button>
           </form>
 
@@ -815,15 +936,30 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
 
       {/* TAB: AUDIT TRAIL */}
       {!loading && tab === 'audit' && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-x-auto" role="region" aria-label="Audit trail" tabIndex={0}>
+        <div
+          className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-x-auto"
+          role="region"
+          aria-label="Audit trail"
+          tabIndex={0}
+        >
           <table className="min-w-[46rem] w-full text-left text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3">Time</th>
-                <th className="px-4 py-3">Event</th>
-                <th className="px-4 py-3">Certificate</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Details</th>
+                <th className="px-4 py-3">
+                  <T>{'Time'}</T>
+                </th>
+                <th className="px-4 py-3">
+                  <T>{'Event'}</T>
+                </th>
+                <th className="px-4 py-3">
+                  <T>{'Certificate'}</T>
+                </th>
+                <th className="px-4 py-3">
+                  <T>{'Actor'}</T>
+                </th>
+                <th className="px-4 py-3">
+                  <T>{'Details'}</T>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

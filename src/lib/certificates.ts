@@ -7,7 +7,8 @@ import {
   hashSha256,
   signCertificateEnvelope,
 } from './crypto';
-import { query, withTransaction } from './db';
+import type { Design } from './design';
+import { query, withTransaction, type DbClient } from './db';
 import { VerifiableShareInput, VerificationResult, evaluateShareVerification } from './verifier';
 
 export interface InstituteRow {
@@ -107,12 +108,7 @@ export async function getDefaultInstitute(): Promise<InstituteRow> {
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
      RETURNING id, name, slug, country, website`,
-    [
-      'Lanka Institute of Data & Technology',
-      'lidt-lk',
-      'LK',
-      'https://certtrust.example.lk',
-    ],
+    ['Lanka Institute of Data & Technology', 'lidt-lk', 'LK', 'https://certtrust.example.lk'],
   );
   return inserted.rows[0];
 }
@@ -139,11 +135,12 @@ export async function createTemplate(params: {
   category: 'course_completion' | 'results' | 'club_role';
   description: string;
   fieldsSchema: TemplateFieldDef[];
+  design?: Design;
   createdBy: string;
 }): Promise<TemplateRow> {
   const res = await query<TemplateRow>(
-    `INSERT INTO certificate_templates (institute_id, name, category, description, fields_schema, created_by)
-     VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+    `INSERT INTO certificate_templates (institute_id, name, category, description, fields_schema, created_by, design)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7::jsonb)
      RETURNING *`,
     [
       params.instituteId,
@@ -152,28 +149,32 @@ export async function createTemplate(params: {
       params.description,
       JSON.stringify(params.fieldsSchema),
       params.createdBy,
+      JSON.stringify(params.design ?? null),
     ],
   );
   return res.rows[0];
 }
 
-export async function issueCertificateRecord(params: {
-  institute: InstituteRow;
-  templateId?: string | null;
-  title: string;
-  category: 'course_completion' | 'results' | 'club_role';
-  summary: string;
-  issuerUserId: string;
-  issuerName: string;
-  issuerEmail?: string | null;
-  recipientEmail: string;
-  recipientName: string;
-  recipientUserId?: string | null;
-  expiresAt?: string | null;
-  fields: Record<string, unknown>;
-  certificateCode?: string;
-  issuedAt?: string;
-}): Promise<CertificateRow> {
+export async function issueCertificateRecord(
+  params: {
+    institute: InstituteRow;
+    templateId?: string | null;
+    title: string;
+    category: 'course_completion' | 'results' | 'club_role';
+    summary: string;
+    issuerUserId: string;
+    issuerName: string;
+    issuerEmail?: string | null;
+    recipientEmail: string;
+    recipientName: string;
+    recipientUserId?: string | null;
+    expiresAt?: string | null;
+    fields: Record<string, unknown>;
+    certificateCode?: string;
+    issuedAt?: string;
+  },
+  transaction?: DbClient,
+): Promise<CertificateRow> {
   const certId = crypto.randomUUID();
   const certificateCode = params.certificateCode ?? generateCertificateCode();
   const issuedAt = params.issuedAt ?? new Date().toISOString();
@@ -201,7 +202,7 @@ export async function issueCertificateRecord(params: {
 
   const { canonicalPayload, payloadHash, signature } = signCertificateEnvelope(envelope, privateKeyPem);
 
-  return withTransaction(async (client) => {
+  const write = async (client: DbClient) => {
     const insertRes = await client.query<CertificateRow>(
       `INSERT INTO certificates (
         id, certificate_code, institute_id, template_id, title, category, summary,
@@ -256,7 +257,8 @@ export async function issueCertificateRecord(params: {
     );
 
     return insertRes.rows[0];
-  });
+  };
+  return transaction ? write(transaction) : withTransaction(write);
 }
 
 export async function listIssuedCertificates(instituteId?: string): Promise<CertificateRow[]> {
@@ -316,8 +318,9 @@ export async function listHolderCertificates(params: {
 }): Promise<Array<CertificateRow & { shares: ShareRow[] }>> {
   const email = params.email?.trim().toLowerCase() ?? null;
   const certsRes = await query<CertificateRow>(
-    `SELECT c.*, i.name AS institute_name
+    `SELECT c.*, i.name AS institute_name, t.design, t.fields_schema
      FROM certificates c
+     LEFT JOIN certificate_templates t ON t.id = c.template_id AND t.institute_id = c.institute_id
      JOIN institutes i ON i.id = c.institute_id
      WHERE c.recipient_user_id = $1
         OR ($2::text IS NOT NULL AND LOWER(c.recipient_email) = $2)
@@ -330,7 +333,12 @@ export async function listHolderCertificates(params: {
 
   const certIds = certs.map((c) => c.id);
   const sharesRes = await query<ShareRow>(
-    `SELECT * FROM certificate_shares
+    `SELECT s.*, ARRAY(
+       SELECT created_at FROM audit_events a
+       WHERE a.share_id = s.id AND event_type = 'verified_view'
+         AND metadata->>'state' IN ('valid','revoked','invalid_signature')
+       ORDER BY created_at DESC LIMIT 10
+     ) AS recent_views FROM certificate_shares s
      WHERE certificate_id = ANY($1::uuid[])
      ORDER BY created_at DESC`,
     [certIds],
@@ -357,6 +365,7 @@ export async function createCertificateShare(params: {
   disclosedFields: string[];
   expiresAt?: string | null;
   shareToken?: string;
+  singleUse?: boolean;
 }): Promise<ShareRow | null> {
   return withTransaction(async (client) => {
     const certRes = await client.query<CertificateRow>(
@@ -374,8 +383,8 @@ export async function createCertificateShare(params: {
 
     const shareRes = await client.query<ShareRow>(
       `INSERT INTO certificate_shares (
-        certificate_id, share_token, holder_user_id, holder_email, label, disclosed_fields, expires_at
-      ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
+        certificate_id, share_token, holder_user_id, holder_email, label, disclosed_fields, expires_at, single_use
+      ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
       RETURNING *`,
       [
         cert.id,
@@ -385,6 +394,7 @@ export async function createCertificateShare(params: {
         params.label,
         JSON.stringify(filteredFields),
         params.expiresAt ?? null,
+        params.singleUse ?? false,
       ],
     );
 
@@ -420,7 +430,7 @@ export async function setShareActiveStatus(params: {
       `UPDATE certificate_shares cs
        SET is_active = $4
        FROM certificates c
-       WHERE cs.id = $1
+       WHERE cs.id = $1 AND cs.consumed_at IS NULL
          AND cs.certificate_id = c.id
          AND (
            cs.holder_user_id = $2
@@ -452,9 +462,11 @@ export async function setShareActiveStatus(params: {
 
 export async function verifyPublicShareToken(
   shareToken: string,
-  options?: { recordAudit?: boolean; ipHash?: string },
+  options?: { consume?: boolean; recordAudit?: boolean; ipHash?: string },
 ): Promise<VerificationResult> {
   const res = await query<{
+    single_use: boolean;
+    consumed_at: string | null;
     share_id: string;
     share_token: string;
     is_active: boolean;
@@ -483,7 +495,7 @@ export async function verifyPublicShareToken(
     revocation_reason: string | null;
   }>(
     `SELECT
-       cs.id AS share_id,
+       cs.id AS share_id, cs.single_use, cs.consumed_at,
        cs.share_token,
        cs.is_active,
        cs.expires_at AS share_expires_at,
@@ -518,6 +530,23 @@ export async function verifyPublicShareToken(
   );
 
   const row = res.rows[0];
+  if (row?.single_use) {
+    if (!row.is_active || row.consumed_at) return { state: 'not_found' };
+    if (
+      [row.share_expires_at, row.cert_expires_at].some((d) => d && new Date(d).getTime() <= Date.now())
+    ) {
+      return { state: 'expired' };
+    }
+    // Link previews and browser prefetches must never spend a one-time link.
+    if (!options?.consume) return { state: 'confirm' };
+    const claimed = await query(
+      `UPDATE certificate_shares SET consumed_at = NOW(), is_active = FALSE
+       WHERE id = $1 AND single_use AND is_active AND consumed_at IS NULL
+         AND (expires_at IS NULL OR expires_at > NOW()) RETURNING id`,
+      [row.share_id],
+    );
+    if (!claimed.rows.length) return { state: 'not_found' };
+  }
   const input: VerifiableShareInput | null = row
     ? {
         shareId: row.share_id,

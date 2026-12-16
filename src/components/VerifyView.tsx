@@ -1,4 +1,5 @@
 'use client';
+import { T, usePreferences } from '@/components/Preferences';
 
 import {
   AlertOctagon,
@@ -11,8 +12,9 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { LABELS, Locale } from '@/lib/i18n';
+import { LABELS } from '@/lib/i18n';
 import type { VerificationResult } from '@/lib/verifier';
 
 interface Props {
@@ -58,8 +60,13 @@ async function sha256HexClient(input: string): Promise<string> {
     .join('');
 }
 
-export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
-  const [locale, setLocale] = useState<Locale>('en');
+export function VerifyView({ result: initial, rateLimited, retryAfterSeconds }: Props) {
+  const { token } = useParams<{ token: string }>();
+  const [opened, setOpened] = useState<{ token: string; result: VerificationResult } | null>(null);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState(false);
+  const result = opened?.token === token ? opened.result : initial;
+  const { locale, setLocale } = usePreferences();
   const [showProof, setShowProof] = useState(false);
   const [browserCheckStatus, setBrowserCheckStatus] = useState<string | null>(null);
   const [checkingBrowser, setCheckingBrowser] = useState(false);
@@ -72,14 +79,54 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-6 text-amber-950 space-y-2">
           <h1 className="text-xl font-bold">Rate Limit Exceeded (429)</h1>
           <p className="text-sm">
-            Too many verification requests from your network. Please wait{' '}
-            {retryAfterSeconds ?? 60} seconds and try again.
+            Too many verification requests from your network. Please wait {retryAfterSeconds ?? 60}{' '}
+            seconds and try again.
           </p>
         </div>
       </div>
     );
   }
 
+  if (result.state === 'confirm') {
+    return (
+      <section className="access space-y-4">
+        <h1 className="text-2xl font-bold">
+          <T>{'One-time verification'}</T>
+        </h1>
+        <p>
+          <T>
+            {
+              'Opening this certificate uses the link. Reloading or reopening it will not show the certificate again.'
+            }
+          </T>
+        </p>
+        <button
+          disabled={pending}
+          className="rounded-xl bg-brand-700 px-5 py-3 text-white"
+          onClick={async () => {
+            setPending(true);
+            try {
+              const res = await fetch('/api/verify/' + encodeURIComponent(token), {
+                method: 'POST',
+                headers: { 'X-CertTrust-Confirm': 'yes' },
+              });
+              if (!res.ok && res.status !== 404) throw new Error();
+              setOpened({ token, result: await res.json() });
+            } catch {
+              setFailure(true);
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <T>{pending ? 'Opening…' : 'Open once'}</T>
+        </button>
+        {failure && (
+          <p role="alert">Could not retrieve the result. The link may already have been used.</p>
+        )}
+      </section>
+    );
+  }
   const isGreen = result.state === 'valid';
 
   let bannerTitle = t.notFoundTitle;
@@ -162,7 +209,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
       {/* Language Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          CertTrust Public Verifier
+          <T>{'CertTrust Public Verifier'}</T>
         </span>
         <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs">
           <Globe className="h-3.5 w-3.5 text-slate-500 ml-1.5" />
@@ -172,9 +219,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
               type="button"
               onClick={() => setLocale(loc)}
               className={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-                locale === loc
-                  ? 'bg-brand-700 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                locale === loc ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {LABELS[loc].localeName}
@@ -209,7 +254,10 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
           <p className="text-sm opacity-90">{bannerSubtitle}</p>
           {result.state === 'revoked' && result.revocationReason && (
             <div className="mt-3 rounded-lg border border-red-300 bg-white/80 px-3 py-2 text-xs text-red-900">
-              <span className="font-semibold">Reason:</span> {result.revocationReason}
+              <span className="font-semibold">
+                <T>{'Reason:'}</T>
+              </span>{' '}
+              {result.revocationReason}
               {result.revokedAt ? ` (Revoked ${new Date(result.revokedAt).toLocaleString()})` : ''}
             </div>
           )}
@@ -231,9 +279,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
             </div>
             <div className="text-left sm:text-right shrink-0">
               <div className="text-[11px] uppercase text-slate-500">{t.certificateCode}</div>
-              <div className="font-mono text-sm font-bold text-slate-900">
-                {result.certificateCode}
-              </div>
+              <div className="font-mono text-sm font-bold text-slate-900">{result.certificateCode}</div>
             </div>
           </div>
 
@@ -251,6 +297,11 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
               <div className="text-xs text-slate-500">{t.issuedOn}</div>
               <div className="font-semibold text-slate-900 mt-0.5">
                 {result.issuedAt ? new Date(result.issuedAt).toLocaleDateString() : '—'}
+                {result.expiresAt && (
+                  <p className="mt-2 text-xs">
+                    <T>Expires</T> {new Date(result.expiresAt).toLocaleString()}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -272,7 +323,7 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
               </div>
             ) : (
               <p className="text-xs text-slate-500">
-                Only core certificate metadata was shared on this link.
+                <T>{'Only core certificate metadata was shared on this link.'}</T>
               </p>
             )}
 
@@ -306,7 +357,9 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 text-xs">
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div>
-                      <span className="text-slate-500">Signature Verified:</span>{' '}
+                      <span className="text-slate-500">
+                        <T>{'Signature Verified:'}</T>
+                      </span>{' '}
                       <span
                         className={`font-semibold ${
                           result.proof.signatureValid ? 'text-emerald-700' : 'text-red-700'
@@ -316,7 +369,9 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500">Field Commitments Verified:</span>{' '}
+                      <span className="text-slate-500">
+                        <T>{'Field Commitments Verified:'}</T>
+                      </span>{' '}
                       <span
                         className={`font-semibold ${
                           result.proof.commitmentsValid ? 'text-emerald-700' : 'text-red-700'
@@ -326,7 +381,9 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500">Signing Key ID:</span>{' '}
+                      <span className="text-slate-500">
+                        <T>{'Signing Key ID:'}</T>
+                      </span>{' '}
                       <span className="font-mono">{result.proof.keyId}</span>
                     </div>
                     <div>
@@ -343,7 +400,9 @@ export function VerifyView({ result, rateLimited, retryAfterSeconds }: Props) {
 
                   <div className="font-mono text-[11px] text-slate-600 break-all">
                     <div>SHA-256: {result.proof.payloadHash}</div>
-                    <div className="mt-1">Signature: {result.proof.signature}</div>
+                    <div className="mt-1">
+                      <T>{'Signature:'}</T> {result.proof.signature}
+                    </div>
                   </div>
 
                   <div className="pt-1 flex flex-col gap-2">

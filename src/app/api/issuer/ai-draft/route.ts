@@ -1,5 +1,11 @@
+import { draftAudience, draftIdentity } from '@/lib/draftAgent';
 import { NextRequest, NextResponse } from 'next/server';
-import { canUseAiDraftHelper, getAuthenticatedSession } from '@/lib/auth';
+import {
+  canUseAiDraftHelper,
+  getAuthenticatedSession,
+  verifyThunderIdAccessToken,
+  PERMISSIONS,
+} from '@/lib/auth';
 import { recordAiDraftAudit } from '@/lib/certificates';
 import { aiDraftSchema } from '@/lib/validation';
 
@@ -9,23 +15,15 @@ function buildDeterministicDraft(input: {
   category: 'course_completion' | 'results' | 'club_role';
   title: string;
   recipientName?: string;
-  fields?: Record<string, unknown>;
 }): string {
   const recipient = input.recipientName || 'the recipient';
-  const details = Object.entries(input.fields ?? {})
-    .slice(0, 4)
-    .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`)
-    .join(', ');
-
-  const suffix = details ? ` (${details})` : '';
-
   switch (input.category) {
     case 'course_completion':
-      return `Awarded to ${recipient} in recognition of successfully completing all coursework, practical assessments, and capstone requirements for "${input.title}"${suffix}.`;
+      return `Awarded to ${recipient} in recognition of successfully completing the requirements for "${input.title}".`;
     case 'results':
-      return `Official academic achievement record certifying the verified examination results of ${recipient} for "${input.title}"${suffix}.`;
+      return `Official academic achievement record certifying the verified examination results of ${recipient} for "${input.title}".`;
     case 'club_role':
-      return `Presented to ${recipient} in appreciation of dedicated leadership, service, and organizational contributions in "${input.title}"${suffix}.`;
+      return `Presented to ${recipient} in appreciation of dedicated leadership, service, and organizational contributions in "${input.title}".`;
   }
 }
 
@@ -35,7 +33,16 @@ function buildDeterministicDraft(input: {
  * (never `certtrust:certificates:issue`).
  */
 export async function POST(request: NextRequest) {
-  const session = await getAuthenticatedSession();
+  const bearer = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+  const audience = draftAudience();
+  const session = bearer
+    ? audience
+      ? await verifyThunderIdAccessToken(bearer, { expectedAudience: audience }).catch(() => null)
+      : null
+    : await getAuthenticatedSession();
+  if (bearer && session && !session.permissions.includes(PERMISSIONS.DRAFTS_CREATE)) {
+    return NextResponse.json({ error: 'Explicit draft scope required' }, { status: 403 });
+  }
   if (!session) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
@@ -61,11 +68,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Summaries are public, so never interpolate selectively disclosed fields.
+  const agent = bearer ? session : await draftIdentity().catch(() => false as const);
+  if (agent === false)
+    return NextResponse.json({ error: 'Draft assistant authentication failed.' }, { status: 503 });
   let draft = buildDeterministicDraft(parsed.data);
   let source: 'openai' | 'template' = 'template';
 
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
-  if (openAiKey) {
+  if (openAiKey && parsed.data.cloud && !bearer && !session.actorSub) {
     try {
       const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini';
       const resp = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -86,7 +97,7 @@ export async function POST(request: NextRequest) {
             },
             {
               role: 'user',
-              content: JSON.stringify(parsed.data),
+              content: JSON.stringify({ title: parsed.data.title, category: parsed.data.category }),
             },
           ],
         }),
@@ -108,9 +119,9 @@ export async function POST(request: NextRequest) {
   }
 
   await recordAiDraftAudit({
-    actorId: session.actorSub || session.sub,
+    actorId: agent?.sub || session.actorSub || session.sub,
     actorEmail: session.email,
-    actorRole: session.actorSub ? 'agent_delegated' : 'issuer',
+    actorRole: session.actorSub ? 'agent_delegated' : agent ? 'agent' : 'issuer',
     title: parsed.data.title,
     category: parsed.data.category,
   }).catch(() => undefined);
@@ -119,6 +130,7 @@ export async function POST(request: NextRequest) {
     draft,
     source,
     draftOnly: true,
-    note: 'AI helper can draft wording only; issuance requires human issuer authorization.',
+    note:
+      source === 'openai' ? 'Cloud draft ready for review.' : 'Local template draft ready for review.',
   });
 }

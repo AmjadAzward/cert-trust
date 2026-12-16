@@ -1,4 +1,11 @@
+import { designSchema } from './design';
 import { z } from 'zod';
+
+const expiry = z
+  .string()
+  .datetime({ offset: true })
+  .refine((value) => Date.parse(value) > Date.now(), 'Choose a future date')
+  .nullish();
 
 export const certificateCategorySchema = z.enum(['course_completion', 'results', 'club_role']);
 
@@ -16,6 +23,7 @@ export const templateFieldSchema = z.object({
 });
 
 export const createTemplateSchema = z.object({
+  design: designSchema.optional(),
   name: z.string().trim().min(2).max(120),
   category: certificateCategorySchema,
   description: z.string().trim().max(500).default(''),
@@ -32,7 +40,7 @@ export const issueCertificateSchema = z.object({
   recipientEmail: z.string().trim().email().max(200),
   recipientName: z.string().trim().min(2).max(120),
   recipientUserId: z.string().trim().max(128).optional().nullable(),
-  expiresAt: z.string().datetime({ offset: true }).optional().nullable(),
+  expiresAt: expiry,
   fields: z.record(
     z
       .string()
@@ -45,14 +53,19 @@ export const issueCertificateSchema = z.object({
 });
 
 export const revokeCertificateSchema = z.object({
-  reason: z.string().trim().min(3, 'Please provide a revocation reason (at least 3 characters)').max(500),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Please provide a revocation reason (at least 3 characters)')
+    .max(500),
 });
 
 export const createShareSchema = z.object({
+  singleUse: z.boolean().default(false),
   certificateId: z.string().uuid(),
   label: z.string().trim().min(1).max(100).default('Employer Verification Link'),
   disclosedFields: z.array(z.string().trim().min(1).max(40)).max(25),
-  expiresAt: z.string().datetime({ offset: true }).optional().nullable(),
+  expiresAt: expiry,
 });
 
 export const toggleShareSchema = z.object({
@@ -60,8 +73,21 @@ export const toggleShareSchema = z.object({
 });
 
 export const aiDraftSchema = z.object({
+  cloud: z.boolean().default(false),
   category: certificateCategorySchema,
   title: z.string().trim().min(2).max(160),
   recipientName: z.string().trim().min(1).max(120).optional(),
   fields: z.record(z.string(), fieldValueSchema).optional(),
 });
+
+export const batchSchema = issueCertificateSchema
+  .array()
+  .min(1)
+  .max(200)
+  .refine(
+    (rows) =>
+      new Set(
+        rows.map((row) => JSON.stringify([row.recipientEmail.toLowerCase(), row.title.toLowerCase()])),
+      ).size === rows.length,
+    'Duplicate certificate title and recipient email in this batch.',
+  );
