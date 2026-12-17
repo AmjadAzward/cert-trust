@@ -1,3 +1,4 @@
+import { trackSession } from './devices';
 import { passkeyFor } from './passkeys';
 import { thunderid } from '@thunderid/nextjs/server';
 import { AuthenticatedSession, verifyThunderIdAccessToken } from './rbac';
@@ -17,17 +18,26 @@ export async function thunderSession(): Promise<AuthenticatedSession | null> {
     const accessToken = await client.getAccessToken(sessionId);
     if (!accessToken) return null;
 
+    let user;
     try {
-      return await verifyThunderIdAccessToken(accessToken);
+      user = await verifyThunderIdAccessToken(accessToken);
     } catch (error) {
       // Retry only a timeout or network failure while fetching public keys.
-      if (!(error instanceof Error && (error.name === 'JWKSTimeout' || error.message === 'fetch failed'))) {
+      if (!(
+        error instanceof Error &&
+        (error.name === 'JWKSTimeout' || error.message === 'fetch failed')
+      )) {
         throw error;
       }
-      return await verifyThunderIdAccessToken(accessToken);
+      user = await verifyThunderIdAccessToken(accessToken);
     }
+    const deviceId = await trackSession(user.sub, sessionId, user.email);
+    return deviceId ? { ...user, deviceId } : null;
   } catch (error) {
-    console.warn('[certtrust] Session verification failed', error instanceof Error ? error.name : 'unknown');
+    console.warn(
+      '[certtrust] Session verification failed',
+      error instanceof Error ? error.name : 'unknown',
+    );
     return null;
   }
 }

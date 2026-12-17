@@ -73,6 +73,7 @@ export const toggleShareSchema = z.object({
 });
 
 export const aiDraftSchema = z.object({
+  language: z.enum(['en', 'si', 'ta']).default('en'),
   cloud: z.boolean().default(false),
   category: certificateCategorySchema,
   title: z.string().trim().min(2).max(160),

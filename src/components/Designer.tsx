@@ -1,6 +1,6 @@
 import { T } from '@/components/Preferences';
 import { useState } from 'react';
-import type { Design } from '@/lib/design';
+import { origins, type Design } from '@/lib/design';
 
 export function Designer({
   design,
@@ -81,21 +81,88 @@ export function Designer({
         </button>
       )}
       {error && <p role="alert">{error}</p>}
+      <p>
+        Drag an element or use arrow keys to move it. The QR opens the verifier. Check for overlaps
+        before saving.
+      </p>
       <div
-        className={`design-preview space-y-3 bg-white p-6 text-slate-900 ${design.layout === 'classic' ? 'border-4 border-double text-center font-serif' : 'border-l-8'}`}
-        style={{ borderColor: design.accent }}
+        className={
+          'design-preview relative aspect-[842/595] bg-white text-slate-900 border-4 ' +
+          (design.layout === 'classic' ? 'border-double font-serif' : 'border-l-8')
+        }
+        style={{ borderColor: design.accent, containerType: 'inline-size' }}
       >
-        {design.logo && (
-          <span
-            className="inline-block size-12 bg-contain bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${design.logo})` }}
-          />
-        )}
-        <p className="text-xs uppercase tracking-wide">{institute}</p>
-        <h3 className="text-xl font-bold">{title || 'Certificate of completion'}</h3>
-        <p>Awarded to Alex Lee</p>
-        <p className="font-serif italic">{design.signer || 'Authorized issuer'}</p>
+        {(Object.keys(origins) as (keyof typeof origins)[]).map((key) => {
+          const point = (design.positions || origins)[key];
+          function move(x: number, y: number) {
+            onChange({
+              ...design,
+              positions: {
+                ...(design.positions || origins),
+                [key]: { x: Math.min(90, Math.max(10, x)), y: Math.min(86, Math.max(12, y)) },
+              },
+            });
+          }
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-label={'Move ' + key}
+              className="absolute -translate-x-1/2 -translate-y-1/2 touch-none select-none cursor-move border border-dashed border-violet-300 truncate hover:bg-violet-100"
+              style={{
+                left: point.x + '%',
+                top: point.y + '%',
+                fontSize: key === 'title' ? '4cqw' : '2.6cqw',
+                maxWidth: Math.min(point.x, 100 - point.x) * 2 - 6 + '%',
+              }}
+              onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+              onPointerMove={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                const b = e.currentTarget.parentElement!.getBoundingClientRect();
+                move(((e.clientX - b.left) * 100) / b.width, ((e.clientY - b.top) * 100) / b.height);
+              }}
+              onKeyDown={(e) => {
+                if (e.key.startsWith('Arrow')) {
+                  e.preventDefault();
+                  move(
+                    point.x + Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
+                    point.y + Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'),
+                  );
+                }
+              }}
+            >
+              {key === 'logo' ? (
+                design.logo ? (
+                  <span
+                    className="block size-[6cqw] bg-contain bg-center bg-no-repeat"
+                    style={{ backgroundImage: 'url(' + design.logo + ')' }}
+                  />
+                ) : (
+                  'Logo'
+                )
+              ) : key === 'signer' ? (
+                design.signer || 'Authorized issuer'
+              ) : key === 'qr' ? (
+                '▦ QR'
+              ) : (
+                title || 'Certificate of completion'
+              )}
+            </button>
+          );
+        })}
+        <div className="pointer-events-none text-center text-[2.2cqw]">
+          <p className="absolute top-[19%] w-full">{institute}</p>
+          <p className="absolute top-[42%] w-full text-[4cqw]">Alex Lee</p>
+          <p className="absolute top-[56%] w-full">Certificate summary</p>
+        </div>
       </div>
+      <button
+        type="button"
+        className="font-bold text-brand-700"
+        onClick={() => onChange({ ...design, positions: origins })}
+      >
+        Reset positions and include verifier QR
+      </button>
     </fieldset>
   );
 }

@@ -174,20 +174,33 @@ it('keeps recipient data out of the LinkedIn handoff', async () => {
 
 it('binds the passkey check to both the user and the current access token', async () => {
   const { digest, passkeyFor } = await import('@/lib/passkeys');
-  const user = { sub: 'holder-1', email: null, name: null, roles: [], groups: [], permissions: [],
-    ouId: null, actorSub: null, accessToken: 'session-1' };
+  const user = {
+    sub: 'holder-1',
+    email: null,
+    name: null,
+    roles: [],
+    groups: [],
+    permissions: [],
+    ouId: null,
+    actorSub: null,
+    accessToken: 'session-1',
+  };
   expect((await passkeyFor(user)).locked).toBe(false);
-  await withTransaction(db => db.query(
-    'INSERT INTO account_passkeys (subject,credential,public_key,counter,recovery_hash,verified_session) VALUES ($1,$2,$3,0,$4,$5)',
-    [user.sub, 'credential', 'key', digest('recovery'), digest(user.accessToken)],
-  ));
+  await withTransaction((db) =>
+    db.query(
+      'INSERT INTO account_passkeys (subject,credential,public_key,counter,recovery_hash,verified_session) VALUES ($1,$2,$3,0,$4,$5)',
+      [user.sub, 'credential', 'key', digest('recovery'), digest(user.accessToken)],
+    ),
+  );
   expect((await passkeyFor(user)).locked).toBe(false);
   expect((await passkeyFor({ ...user, accessToken: 'session-2' })).locked).toBe(true);
   expect((await passkeyFor({ ...user, sub: 'holder-2' })).key).toBeUndefined();
 });
 
 it('isolates, expires and clears shared OAuth sign-in state', async () => {
-  const { signinStorage: { sessionState: store } } = await import('@/lib/signinStorage');
+  const {
+    signinStorage: { sessionState: store },
+  } = await import('@/lib/signinStorage');
   await store.setData('first', 'pending');
   await store.setData('second', 'expired', -1);
   expect(await store.getData('second')).toBe('{}');
@@ -196,4 +209,48 @@ it('isolates, expires and clears shared OAuth sign-in state', async () => {
   expect(await store.getData('first')).toBe('updated');
   await store.removeData('first');
   expect(await store.getData('first')).toBe('{}');
+});
+
+it('validates custom handles and constrains draggable elements', async () => {
+  const { profileSchema } = await import('@/lib/account');
+  const { designSchema, origins } = await import('@/lib/design');
+  const profile = { display_name: 'Ada', published: false, bio: '', share_ids: [], handle: 'Ada-Lee' };
+  expect(profileSchema.parse(profile).handle).toBe('ada-lee');
+  expect(profileSchema.safeParse({ ...profile, handle: '../admin' }).success).toBe(false);
+  expect(designSchema.safeParse({ ...standardDesign, positions: origins }).success).toBe(true);
+  expect(
+    designSchema.safeParse({ ...standardDesign, positions: { ...origins, title: { x: -2, y: 30 } } })
+      .success,
+  ).toBe(false);
+});
+
+it('scopes issuer activity and revocation to a mapped ThunderID organization', async () => {
+  const { query } = await import('@/lib/db');
+  const { listAuditEvents, revokeCertificate } = await import('@/lib/certificates');
+  const primary = await getDefaultInstitute();
+  await query("UPDATE institutes SET thunderid_ou_id='ou-first' WHERE id=$1", [primary.id]);
+  await query(
+    "INSERT INTO institutes(name,slug,thunderid_ou_id) VALUES ('Second','second','ou-second')",
+  );
+  try {
+    const second = await getDefaultInstitute({ ouId: 'ou-second' });
+    expect(second.name).toBe('Second');
+    await expect(getDefaultInstitute({ ouId: null })).rejects.toThrow('No institution');
+    const cert = await issueCertificateRecord({ ...example, institute: second });
+    expect(
+      await revokeCertificate({
+        certificateId: cert.id,
+        actorId: 'issuer',
+        reason: 'test',
+        instituteId: primary.id,
+      }),
+    ).toBeNull();
+    expect((await listAuditEvents(50, primary.id)).some((e) => e.certificate_id === cert.id)).toBe(
+      false,
+    );
+    expect((await listAuditEvents(50, second.id)).some((e) => e.certificate_id === cert.id)).toBe(true);
+  } finally {
+    await query("DELETE FROM institutes WHERE slug='second'");
+    await query('UPDATE institutes SET thunderid_ou_id=NULL WHERE id=$1', [primary.id]);
+  }
 });

@@ -252,6 +252,16 @@ export function VerifyView({ result: initial, rateLimited, retryAfterSeconds }: 
         <div className="space-y-1">
           <h1 className="text-xl md:text-2xl font-bold">{bannerTitle}</h1>
           <p className="text-sm opacity-90">{bannerSubtitle}</p>
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer font-bold">What does this mean?</summary>
+            {isGreen
+              ? 'The signed data matches the issuer’s key and the shared details passed the checks. Confirm that the recipient is the person you expect.'
+              : result.state === 'revoked'
+                ? 'The issuer withdrew this certificate. Ask for a replacement.'
+                : result.state === 'invalid_signature'
+                  ? 'The signature or disclosed data did not match. Contact the issuer before relying on it.'
+                  : 'This link cannot confirm the certificate now. Ask for a current link.'}
+          </details>
           {result.state === 'revoked' && result.revocationReason && (
             <div className="mt-3 rounded-lg border border-red-300 bg-white/80 px-3 py-2 text-xs text-red-900">
               <span className="font-semibold">

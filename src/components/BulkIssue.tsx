@@ -26,7 +26,7 @@ export function BulkIssue({ done }: { done: (count: number) => void }) {
         csv.data.map(
           ({ recipientName, recipientEmail, title, category, summary, expiresAt, ...fields }) => ({
             recipientName,
-            recipientEmail,
+            recipientEmail: recipientEmail?.trim(),
             title,
             category: category || 'course_completion',
             summary,
@@ -40,7 +40,7 @@ export function BulkIssue({ done }: { done: (count: number) => void }) {
         const [row, ...path] = issue.path;
         throw new Error(
           typeof row === 'number'
-            ? `Row ${row + 2} · ${path.join(' ')} · ${issue.message}`
+            ? `Row ${row + 2} · ${path.join(' ')} · ${issue.message} ${path[0] === 'recipientEmail' ? 'Use name@example.org.' : path[0] === 'expiresAt' ? 'Use an ISO timestamp like 2028-01-01T00:00:00Z.' : 'Check spelling and required columns.'}`
             : issue.message,
         );
       }

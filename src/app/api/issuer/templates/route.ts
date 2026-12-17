@@ -14,7 +14,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden: issuer permissions required' }, { status: 403 });
   }
 
-  const institute = await getDefaultInstitute();
+  const institute = await getDefaultInstitute(session);
   const templates = await listTemplates(institute.id);
   return NextResponse.json({ institute, templates });
 }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const institute = await getDefaultInstitute();
+  const institute = await getDefaultInstitute(session);
   try {
     const template = await createTemplate({
       instituteId: institute.id,

@@ -2,6 +2,7 @@ import { getTokenPermissions, hasPermission } from '@thunderid/node';
 import { createRemoteJWKSet, JWTPayload, jwtVerify } from 'jose';
 
 export interface AuthenticatedSession {
+  deviceId?: string;
   sub: string;
   email: string | null;
   name: string | null;
@@ -54,13 +55,17 @@ export async function verifyThunderIdAccessToken(
     jwks?: ReturnType<typeof createRemoteJWKSet>;
   },
 ): Promise<AuthenticatedSession> {
-  const baseUrl = (options?.baseUrl || process.env.NEXT_PUBLIC_THUNDERID_BASE_URL || '').replace(/\/+$/, '');
+  const baseUrl = (options?.baseUrl || process.env.NEXT_PUBLIC_THUNDERID_BASE_URL || '').replace(
+    /\/+$/,
+    '',
+  );
   if (!baseUrl) {
     throw new Error('NEXT_PUBLIC_THUNDERID_BASE_URL is not configured');
   }
 
   const jwks = options?.jwks ?? getRemoteJwks(baseUrl);
-  const audience = options?.expectedAudience || process.env.THUNDERID_EXPECTED_AUDIENCE?.trim() || undefined;
+  const audience =
+    options?.expectedAudience || process.env.THUNDERID_EXPECTED_AUDIENCE?.trim() || undefined;
 
   const { payload } = await jwtVerify(accessToken, jwks, {
     issuer: baseUrl,
@@ -117,7 +122,9 @@ function hasRole(session: AuthenticatedSession, targetRoles: string[]): boolean 
 }
 
 export function hasCertTrustPermission(session: AuthenticatedSession, required: string): boolean {
-  if (hasPermission(session.permissions, PERMISSIONS.SYSTEM_ROOT, { hierarchical: true, delimiter: ':' })) {
+  if (
+    hasPermission(session.permissions, PERMISSIONS.SYSTEM_ROOT, { hierarchical: true, delimiter: ':' })
+  ) {
     return true;
   }
   return hasPermission(session.permissions, required, { hierarchical: true, delimiter: ':' });

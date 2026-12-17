@@ -6,7 +6,7 @@ import {
   verifyThunderIdAccessToken,
   PERMISSIONS,
 } from '@/lib/auth';
-import { recordAiDraftAudit } from '@/lib/certificates';
+import { getDefaultInstitute, recordAiDraftAudit } from '@/lib/certificates';
 import { aiDraftSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -72,11 +72,17 @@ export async function POST(request: NextRequest) {
   const agent = bearer ? session : await draftIdentity().catch(() => false as const);
   if (agent === false)
     return NextResponse.json({ error: 'Draft assistant authentication failed.' }, { status: 503 });
-  let draft = buildDeterministicDraft(parsed.data);
+  const { language, title, recipientName } = parsed.data;
+  let draft =
+    language === 'si'
+      ? `${recipientName || 'ලාභියා'} සඳහා “${title}” පිළිබඳ මෙම සහතිකය පිරිනමනු ලැබේ.`
+      : language === 'ta'
+        ? `“${title}” என்பதற்காக ${recipientName || 'பெறுநர்'} அவர்களுக்கு இச்சான்றிதழ் வழங்கப்படுகிறது.`
+        : buildDeterministicDraft(parsed.data);
   let source: 'openai' | 'template' = 'template';
 
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
-  if (openAiKey && parsed.data.cloud && !bearer && !session.actorSub) {
+  if (language === 'en' && openAiKey && parsed.data.cloud && !bearer && !session.actorSub) {
     try {
       const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini';
       const resp = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -119,6 +125,7 @@ export async function POST(request: NextRequest) {
   }
 
   await recordAiDraftAudit({
+    instituteId: bearer ? undefined : (await getDefaultInstitute(session)).id,
     source,
     actorId: agent?.sub || session.actorSub || session.sub,
     actorEmail: session.email,

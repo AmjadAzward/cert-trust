@@ -1,4 +1,5 @@
 'use client';
+import { Connections } from '@/components/Connections';
 import { T, usePreferences } from '@/components/Preferences';
 
 import { ArrowRight, CheckCircle2, ImageUp, Search } from 'lucide-react';
@@ -18,6 +19,18 @@ export default function VerifyLookupPage() {
 
   const verify = useCallback(
     (value: string) => {
+      if (URL.canParse(value, location.origin)) {
+        const target = new URL(value, location.origin);
+        if (
+          target.origin === location.origin &&
+          !target.username &&
+          !target.password &&
+          /^\/(u\/[a-z0-9_-]{3,30}|portfolio\/[a-f0-9-]{36})$/i.test(target.pathname)
+        ) {
+          router.push(target.pathname);
+          return;
+        }
+      }
       const token = verificationToken(value, window.location.origin);
       if (!token) {
         setError('Use a share token or a verification link from this CertTrust site.');
@@ -69,6 +82,7 @@ export default function VerifyLookupPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           <T>{'Verify a Certificate'}</T>
         </h1>
+        <Connections />
         <p className="text-sm text-slate-600">
           <T>
             {

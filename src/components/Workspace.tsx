@@ -1,4 +1,7 @@
 'use client';
+import QRCode from 'qrcode';
+import { Requests } from './Requests';
+import { Devices } from './Devices';
 import { Guide } from './Guide';
 import { Passkey } from './Passkey';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -33,7 +36,21 @@ export function Workspace({
   student?: boolean;
   identity: string;
 }) {
+  const [qr, setQr] = useState('');
   const [panel, setPanel] = useState<Panel>('workspace');
+  useEffect(() => {
+    function syncHash() {
+      if (location.hash === '#inbox' || location.hash === '#profile')
+        setPanel(location.hash.slice(1) as Panel);
+      else if (location.hash.startsWith('#record-')) setPanel('workspace');
+    }
+    const timer = setTimeout(syncHash, 0);
+    window.addEventListener('hashchange', syncHash);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('hashchange', syncHash);
+    };
+  }, []);
   const [account, setAccount] = useState<Account>();
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -80,6 +97,7 @@ export function Workspace({
     if (dirty && !window.confirm('Discard your unsaved changes?')) return;
     setDirty(false);
     setPanel(next);
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     setMessage('');
     if (next === 'portfolio' || next === 'profile') {
       setAccount(undefined);
@@ -90,6 +108,7 @@ export function Workspace({
   async function save(body: Profile | { read: string[] }) {
     pending.current?.abort();
     pending.current = null;
+    setQr('');
     setSaving(true);
     setMessage('');
     try {
@@ -144,6 +163,7 @@ export function Workspace({
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       {heading}
       <Guide student={student} />
+      <Requests issuer={!student} />
       <div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] print:block">
         <aside className="workspace-menu no-print rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-auto">
           {tools && (
@@ -226,7 +246,12 @@ export function Workspace({
                   ))}
                 </>
               )}
-              {panel === 'profile' && <Passkey />}
+              {panel === 'profile' && (
+                <>
+                  <Passkey />
+                  <Devices />
+                </>
+              )}
               {panel !== 'inbox' && account && profile && (
                 <form
                   className="space-y-4"
@@ -251,6 +276,17 @@ export function Workspace({
                       </p>
                     </>
                   )}
+                  <label className="block text-sm font-semibold">
+                    Portfolio URL · /u/{profile.handle || 'username'}
+                    <input
+                      className="mt-2 w-full rounded-xl border border-slate-200 p-3"
+                      placeholder="Optional username"
+                      pattern="[a-z0-9][a-z0-9_\-]{2,29}"
+                      maxLength={30}
+                      value={profile.handle || ''}
+                      onChange={(e) => change({ handle: e.target.value.toLowerCase() || null })}
+                    />
+                  </label>
                   <label className="block text-sm font-semibold">
                     Display name
                     <input
@@ -361,7 +397,7 @@ export function Workspace({
                 !!profile.share_ids.length && (
                   <div className="flex flex-wrap gap-4 text-sm font-bold text-brand-700">
                     <a
-                      href={'/portfolio/' + profile.public_id}
+                      href={profile.handle ? '/u/' + profile.handle : '/portfolio/' + profile.public_id}
                       target="_blank"
                       rel="noreferrer"
                       className="flex gap-2"
@@ -372,7 +408,10 @@ export function Workspace({
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(
-                            location.origin + '/portfolio/' + profile.public_id,
+                            location.origin +
+                              (profile.handle
+                                ? '/u/' + profile.handle
+                                : '/portfolio/' + profile.public_id),
                           );
                           setMessage('Portfolio URL copied.');
                         } catch {
@@ -382,6 +421,32 @@ export function Workspace({
                     >
                       Copy URL
                     </button>
+                    <button
+                      onClick={async () =>
+                        setQr(
+                          await QRCode.toDataURL(
+                            location.origin +
+                              (profile.handle
+                                ? '/u/' + profile.handle
+                                : '/portfolio/' + profile.public_id),
+                            { width: 256 },
+                          ),
+                        )
+                      }
+                    >
+                      Bundle QR
+                    </button>
+                    {qr && (
+                      <a href={qr} download="portfolio.png">
+                        <span
+                          aria-label="Download portfolio QR"
+                          role="img"
+                          className="block size-52 bg-contain"
+                          style={{ backgroundImage: 'url(' + qr + ')' }}
+                        />
+                        Download QR
+                      </a>
+                    )}
                   </div>
                 )}
             </section>

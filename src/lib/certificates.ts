@@ -12,6 +12,7 @@ import { query, withTransaction, type DbClient } from './db';
 import { VerifiableShareInput, VerificationResult, evaluateShareVerification } from './verifier';
 
 export interface InstituteRow {
+  thunderid_ou_id?: string;
   id: string;
   name: string;
   slug: string;
@@ -95,7 +96,18 @@ export interface AuditEventRow {
   created_at: string;
 }
 
-export async function getDefaultInstitute(): Promise<InstituteRow> {
+export async function getDefaultInstitute(user?: { ouId: string | null }): Promise<InstituteRow> {
+  if (user) {
+    const { rows } = await query<InstituteRow>(
+      'SELECT id,name,slug,country,website,thunderid_ou_id FROM institutes',
+    );
+    if (rows.length > 1 || rows[0]?.thunderid_ou_id) {
+      const match = user.ouId && rows.find((row) => row.thunderid_ou_id === user.ouId);
+      if (!match) throw new Error('No institution assigned to this ThunderID organization');
+      return match;
+    }
+    if (rows[0]) return rows[0];
+  }
   const existing = await query<InstituteRow>(
     'SELECT id, name, slug, country, website FROM institutes ORDER BY created_at ASC LIMIT 1',
   );
@@ -277,6 +289,7 @@ export async function listIssuedCertificates(instituteId?: string): Promise<Cert
 }
 
 export async function revokeCertificate(params: {
+  instituteId?: string;
   certificateId: string;
   reason: string;
   actorId: string;
@@ -289,9 +302,9 @@ export async function revokeCertificate(params: {
            revoked_at = COALESCE(revoked_at, NOW()),
            revocation_reason = $2,
            revoked_by = $3
-       WHERE id = $1
+       WHERE id = $1 AND ($4::uuid IS NULL OR institute_id=$4)
        RETURNING *`,
-      [params.certificateId, params.reason, params.actorId],
+      [params.certificateId, params.reason, params.actorId, params.instituteId ?? null],
     );
 
     const row = res.rows[0];
@@ -600,19 +613,20 @@ export async function verifyPublicShareToken(
   return result;
 }
 
-export async function listAuditEvents(limit = 50): Promise<AuditEventRow[]> {
+export async function listAuditEvents(limit = 50, instituteId?: string): Promise<AuditEventRow[]> {
   const res = await query<AuditEventRow>(
     `SELECT a.*, c.certificate_code, c.title AS certificate_title
      FROM audit_events a
      LEFT JOIN certificates c ON c.id = a.certificate_id
-     ORDER BY a.created_at DESC
+     WHERE ($2::uuid IS NULL OR c.institute_id=$2) ORDER BY a.created_at DESC
      LIMIT $1`,
-    [Math.min(200, Math.max(1, limit))],
+    [Math.min(200, Math.max(1, limit)), instituteId ?? null],
   );
   return res.rows;
 }
 
 export async function recordAiDraftAudit(params: {
+  instituteId?: string;
   source: 'template' | 'openai';
   actorId: string;
   actorEmail?: string | null;
@@ -627,7 +641,12 @@ export async function recordAiDraftAudit(params: {
       params.actorId,
       params.actorRole,
       params.actorEmail ?? null,
-      JSON.stringify({ title: params.title, category: params.category, source: params.source }),
+      JSON.stringify({
+        title: params.title,
+        category: params.category,
+        source: params.source,
+        instituteId: params.instituteId,
+      }),
     ],
   );
 }

@@ -1,3 +1,4 @@
+import { queueMail } from '@/lib/mail';
 import { getAuthenticatedSession, isIssuerSession } from '@/lib/auth';
 import { getDefaultInstitute, issueCertificateRecord } from '@/lib/certificates';
 import { withTransaction } from '@/lib/db';
@@ -11,13 +12,14 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Issuer access required' }, { status: 403 });
   const parsed = batchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
-  const institute = await getDefaultInstitute();
+  const institute = await getDefaultInstitute(user);
   const codes = await withTransaction(async (client) => {
     const issued = [];
     for (const row of parsed.data) {
       const cert = await issueCertificateRecord(
         {
           ...row,
+          templateId: null,
           institute,
           issuerUserId: user.sub,
           issuerEmail: user.email,
@@ -29,5 +31,6 @@ export async function POST(request: Request) {
     }
     return issued;
   });
+  parsed.data.forEach((row, i) => queueMail(row.recipientEmail, 'issued', codes[i]));
   return Response.json({ codes }, { status: 201 });
 }

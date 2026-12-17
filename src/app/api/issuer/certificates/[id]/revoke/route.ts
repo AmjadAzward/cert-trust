@@ -1,3 +1,5 @@
+import { queueMail } from '@/lib/mail';
+import { getDefaultInstitute } from '@/lib/certificates';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { canRevokeCertificates, getAuthenticatedSession } from '@/lib/auth';
@@ -6,10 +8,7 @@ import { revokeCertificateSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const session = await getAuthenticatedSession();
   if (!session) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
@@ -43,6 +42,7 @@ export async function POST(
 
   const certificate = await revokeCertificate({
     certificateId: id,
+    instituteId: (await getDefaultInstitute(session)).id,
     reason: parsed.data.reason,
     actorId: session.sub,
     actorEmail: session.email,
@@ -52,5 +52,6 @@ export async function POST(
     return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
   }
 
+  queueMail(certificate.recipient_email, 'revoked', certificate.id);
   return NextResponse.json({ certificate });
 }

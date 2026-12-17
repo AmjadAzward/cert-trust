@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { PDFDocument } from 'pdf-lib';
 import { standardDesign, type Design } from './design';
 
@@ -31,6 +32,13 @@ export async function downloadCertificate(cert: {
   } else c.fillRect(0, 0, 56, 1190);
   c.textAlign = classic ? 'center' : 'left';
   const x = classic ? 842 : 132;
+  const pos = design.positions;
+  if (pos) {
+    const qr = new Image();
+    qr.src = await QRCode.toDataURL(location.origin + '/verify');
+    await qr.decode();
+    c.drawImage(qr, pos.qr.x * 16.84 - 64, pos.qr.y * 11.9 - 64, 128, 128);
+  }
   if (design.logo) {
     const image = new Image();
     image.src = design.logo;
@@ -38,20 +46,29 @@ export async function downloadCertificate(cert: {
     const scale = 110 / Math.max(image.width, image.height);
     c.drawImage(
       image,
-      classic ? x - (image.width * scale) / 2 : x,
-      96,
+      pos ? pos.logo.x * 16.84 - (image.width * scale) / 2 : classic ? x - (image.width * scale) / 2 : x,
+      pos ? pos.logo.y * 11.9 - (image.height * scale) / 2 : 96,
       image.width * scale,
       image.height * scale,
     );
   }
   c.fillStyle = '#151632';
-  const text = (value: string, y: number, font: string) => {
+  const text = (value: string, y: number, font: string, pt?: { x: number; y: number }) => {
+    if (pt) {
+      c.save();
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = font;
+      c.fillText(value, pt.x * 16.84, pt.y * 11.9, Math.min(pt.x, 100 - pt.x) * 33.68 - 140);
+      c.restore();
+      return;
+    }
     c.font = font;
     c.fillText(value, x, y, 1420);
   };
   const face = classic ? 'serif' : 'sans-serif';
   text(cert.institute_name, 264, 'bold 38px sans-serif');
-  text(cert.title, 390, 'bold 76px ' + face);
+  text(cert.title, 390, 'bold 76px ' + face, pos?.title);
   text('AWARDED TO', 480, '28px sans-serif');
   text(cert.recipient_name, 578, 'bold 70px ' + face);
   c.font = '29px sans-serif';
@@ -59,7 +76,7 @@ export async function downloadCertificate(cert: {
   lines
     .slice(0, 5)
     .forEach((line, i) => text(line + (i === 4 && lines.length > 5 ? '…' : ''), 654 + i * 40, c.font));
-  text(design.signer || cert.issuer_name, 922, 'italic 44px serif');
+  text(design.signer || cert.issuer_name, 922, 'italic 44px serif', pos?.signer);
   const expiry = cert.expires_at
     ? '   ·   Expires ' + new Date(cert.expires_at).toLocaleDateString()
     : '';

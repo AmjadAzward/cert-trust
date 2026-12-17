@@ -39,7 +39,11 @@ export async function PATCH(request: Request) {
   const profile = profileSchema.safeParse(input);
   if (!profile.success)
     return Response.json({ error: 'Check your name, bio and selections.' }, { status: 400 });
-  const saved = await saveProfile(user, profile.data);
+  const saved = await saveProfile(user, profile.data).catch((error) => {
+    if (error.code === '23505') return false;
+    throw error;
+  });
+  if (saved === false) return Response.json({ error: 'Portfolio URL already taken.' }, { status: 409 });
   if (!saved)
     return Response.json(
       { error: 'Select one active reusable link per certificate and try again.' },

@@ -140,3 +140,22 @@ CREATE TABLE IF NOT EXISTS thunder_signin_state (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS thunder_signin_expiry ON thunder_signin_state(expires_at);
+
+ALTER TABLE account_profiles ADD COLUMN IF NOT EXISTS handle text;
+CREATE UNIQUE INDEX IF NOT EXISTS profile_handles ON account_profiles(handle);
+CREATE UNIQUE INDEX IF NOT EXISTS institute_org ON institutes(thunderid_ou_id) WHERE thunderid_ou_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS certificate_requests (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), certificate_id uuid NOT NULL REFERENCES certificates(id) ON DELETE CASCADE,
+ requester text NOT NULL, kind text NOT NULL, note text NOT NULL, created_at timestamptz DEFAULT now(), closed_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS open_request ON certificate_requests(certificate_id,requester,kind) WHERE closed_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS workspace_sessions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), subject text NOT NULL, fingerprint text UNIQUE NOT NULL,
+ device text NOT NULL, started timestamptz DEFAULT now(), seen timestamptz DEFAULT now(), revoked timestamptz, unfamiliar boolean DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS workspace_owner ON workspace_sessions(subject,seen);
+CREATE TABLE IF NOT EXISTS additional_passkeys (
+ subject text REFERENCES account_passkeys(subject) ON DELETE CASCADE,
+ credential text PRIMARY KEY, public_key text NOT NULL, counter bigint NOT NULL, created_at timestamptz DEFAULT now()
+);

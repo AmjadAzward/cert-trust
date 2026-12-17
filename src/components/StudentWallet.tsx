@@ -1,4 +1,7 @@
 'use client';
+import { Connections } from '@/components/Connections';
+import { Offline } from './Offline';
+import { Requests } from './Requests';
 import { Workspace } from './Workspace';
 import { linkedInUrl } from '@/lib/linkedin';
 import { T } from '@/components/Preferences';
@@ -231,6 +234,15 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
   }
 
   const [grid, setGrid] = useState(true);
+  useEffect(() => {
+    if (!loading && location.hash.startsWith('#record-')) {
+      const timer = setTimeout(() => {
+        setGrid(false);
+        requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.focus());
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [loading]);
   const active = certificates.filter((c) => certificateStatus(c) === 'valid');
   const badges = (
     [
@@ -333,6 +345,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
         </div>
       ) : (
         <div className="no-print space-y-5">
+          <Offline items={certificates.map((c) => [c.title, c.institute_name, c.certificate_code])} />
           {badges.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center">
               <strong>Wallet badges</strong>
@@ -371,7 +384,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
               {visibleCertificates.map((cert) => (
                 <button
                   key={cert.id}
-                  className="text-left rounded-3xl overflow-hidden bg-white border border-slate-200 hover:shadow-lg transition-shadow"
+                  className="tilt-card text-left rounded-3xl overflow-hidden bg-white border border-slate-200 hover:shadow-lg transition-shadow"
                   onClick={() => {
                     setGrid(false);
                     requestAnimationFrame(() => document.getElementById('record-' + cert.id)?.focus());
@@ -435,6 +448,7 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                       </span>
                     </div>
                     <h2 className="text-xl font-bold text-slate-900">{cert.title}</h2>
+                    <Requests id={cert.id} />
                     <p className="text-sm text-slate-600">{cert.summary}</p>
                     <p className="text-xs text-slate-500">
                       {cert.expires_at && (
@@ -673,25 +687,28 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
                               !s.consumed_at &&
                               certificateStatus(cert) === 'valid' &&
                               (!s.expires_at || Date.parse(s.expires_at) > now) && (
-                                <button
-                                  type="button"
-                                  className="rounded-lg bg-[#0a66c2] px-3 py-2 font-bold text-white"
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        'Send the title, issuer, certificate ID and this verification link to LinkedIn? Anyone with the link can view the shared details. You can review the entry before saving.',
-                                      )
-                                    ) {
-                                      window.open(
-                                        linkedInUrl(cert, s.share_token, window.location.origin),
-                                        '_blank',
-                                        'noopener,noreferrer',
-                                      );
-                                    }
-                                  }}
-                                >
-                                  Add to LinkedIn
-                                </button>
+                                <>
+                                  <Connections id={s.id} />
+                                  <button
+                                    type="button"
+                                    className="rounded-lg bg-[#0a66c2] px-3 py-2 font-bold text-white"
+                                    onClick={() => {
+                                      if (
+                                        window.confirm(
+                                          'Send the title, issuer, certificate ID and this verification link to LinkedIn? Anyone with the link can view the shared details. You can review the entry before saving.',
+                                        )
+                                      ) {
+                                        window.open(
+                                          linkedInUrl(cert, s.share_token, window.location.origin),
+                                          '_blank',
+                                          'noopener,noreferrer',
+                                        );
+                                      }
+                                    }}
+                                  >
+                                    Add to LinkedIn
+                                  </button>
+                                </>
                               )}
                             <a
                               href={`/verify/${s.share_token}`}

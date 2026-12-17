@@ -77,7 +77,17 @@ export default async function IssuerPage() {
     );
   }
 
-  const institute = await getDefaultInstitute();
+  const institute = await getDefaultInstitute(session).catch((e) => {
+    if (e.message?.startsWith('No institution assigned')) return null;
+    throw e;
+  });
+  if (!institute)
+    return (
+      <div className="access">
+        <h1 className="text-xl font-bold">Institution access required</h1>
+        <p>Ask your administrator to connect your ThunderID organization.</p>
+      </div>
+    );
 
   return (
     <IssuerDashboard

@@ -86,12 +86,23 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
   const [days, setDays] = useState<Day[]>([]);
   const [renewing, setRenewing] = useState(false);
   const [expiry, setExpiry] = useState('');
+  const [language, setLanguage] = useState('en');
   const [cloud, setCloud] = useState(false);
   const [design, setDesign] = useState(standardDesign);
   const [tab, setTab] = useState<Tab>('issue');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [filters, setFilters] = useState(defaultFilters);
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get('certificate');
+    if (code) {
+      const timer = setTimeout(() => {
+        setTab('certificates');
+        setFilters({ ...defaultFilters, query: code });
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, []);
   const visibleCertificates = filterCertificates(certificates, filters);
   const [drafts, setDrafts] = useState<DraftEvent[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
@@ -228,6 +239,7 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
           title,
           recipientName: recipientName || undefined,
           cloud,
+          language,
         }),
       });
       const data = (await res.json()) as { draft?: string; error?: string; note?: string };
@@ -551,8 +563,27 @@ export function IssuerDashboard({ issuerName, issuerEmail, instituteName }: Prop
                   className="mt-1 block max-w-full rounded-lg border border-slate-200 p-2"
                 />
               </label>
+              <label className="block mb-3 text-sm">
+                Draft language{' '}
+                <select
+                  value={language}
+                  onChange={(e) => {
+                    setLanguage(e.target.value);
+                    setCloud(false);
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="si">සිංහල</option>
+                  <option value="ta">தமிழ்</option>
+                </select>
+              </label>
               <label className="mb-3 flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={cloud} onChange={(e) => setCloud(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  disabled={language !== 'en'}
+                  checked={cloud}
+                  onChange={(e) => setCloud(e.target.checked)}
+                />
                 <T>{'Use OpenAI for this draft if configured. Sends the title and category only.'}</T>
               </label>
               <div className="flex flex-wrap items-center justify-between mb-1">

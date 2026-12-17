@@ -12,7 +12,12 @@ const metrics = { issued: 'Issued', views: 'Verification requests', revoked: 'Re
 export function Activity({ days }: { days: Day[] }) {
   const [metric, select] = useState<keyof typeof metrics>('issued');
   const [interval, change] = useState(7);
-  const period = days.slice(-interval);
+  const [from, start] = useState(''),
+    [to, end] = useState('');
+  const period =
+    from || to
+      ? days.filter((d) => (!from || d.day >= from) && (!to || d.day <= to))
+      : days.slice(-interval);
   const max = Math.max(1, ...period.map((d) => d[metric]));
   return (
     <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -24,7 +29,11 @@ export function Activity({ days }: { days: Day[] }) {
           aria-label="Report period"
           className="rounded-lg border border-slate-200 p-2 text-sm"
           value={interval}
-          onChange={(e) => change(Number(e.target.value))}
+          onChange={(e) => {
+            start('');
+            end('');
+            change(Number(e.target.value));
+          }}
         >
           <option value="7">
             <T>{'Last 7 days'}</T>
@@ -33,6 +42,43 @@ export function Activity({ days }: { days: Day[] }) {
             <T>{'Last 30 days'}</T>
           </option>
         </select>
+      </div>
+      <div className="mt-4 flex gap-3 flex-wrap items-center text-sm">
+        <label>
+          From{' '}
+          <input
+            type="date"
+            min={days[0]?.day}
+            max={to || days.at(-1)?.day}
+            value={from}
+            onChange={(e) => start(e.target.value)}
+          />
+        </label>
+        <label>
+          To{' '}
+          <input
+            type="date"
+            min={from || days[0]?.day}
+            max={days.at(-1)?.day}
+            value={to}
+            onChange={(e) => end(e.target.value)}
+          />
+        </label>
+        <a
+          className="text-brand-700 font-bold"
+          download="activity.csv"
+          href={
+            'data:text/csv;charset=utf-8,' +
+            encodeURIComponent(
+              [
+                'date,issued,views,revoked',
+                ...period.map((d) => [d.day, d.issued, d.views, d.revoked].join(',')),
+              ].join('\n'),
+            )
+          }
+        >
+          Export CSV ↓
+        </a>
       </div>
       <div className="my-5 grid gap-2 sm:grid-cols-3">
         {(Object.keys(metrics) as (keyof typeof metrics)[]).map((key) => (

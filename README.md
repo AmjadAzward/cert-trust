@@ -11,7 +11,7 @@
 [![ThunderID](https://img.shields.io/badge/ThunderID-IAM_%2B_JWKS-0F766E?style=for-the-badge&logo=shield&logoColor=white)](https://thunderid.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_PGlite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Ed25519](https://img.shields.io/badge/Crypto-Ed25519_EdDSA-059669?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://datatracker.ietf.org/doc/html/rfc8032)
-[![Vitest](https://img.shields.io/badge/Tests-23_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-27_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
@@ -28,6 +28,16 @@ Built for the **ThunderID Community Challenge**.
 > **Security & Verification Model:** Each protected API verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
 
 ---
+
+## Workspace tools
+
+- Press **Ctrl/⌘ + K** to search pages and accessible certificates. The bell shows unread activity and recent unfamiliar devices.
+- **Issuer** has a draggable template editor with keyboard controls, English, Sinhala and Tamil draft options, CSV hints, date filters and report downloads. Design changes apply to wallet PDFs. The optional QR opens the verification page.
+- **Wallet** supports correction, replacement and renewal requests. Issuers review requests before making changes. Publish selected reusable links as a QR bundle with an optional `/u/username` address.
+- **Offline wallet** saves an encrypted snapshot of titles, institutions and codes. Choose a separate passphrase, then reopen the installed app offline. The snapshot stays on this device after sign-out. Remove it from the offline page. Live verification always requires a connection.
+- **Profile & settings** lists device history, remote CertTrust session revocation and passkeys.
+
+[Configure institutions, provider gateways, mail, monitoring and backups](docs/operations.md) · [Privacy](https://cert-trust.vercel.app/privacy) · [Terms](https://cert-trust.vercel.app/terms)
 
 ## Using CertTrust
 
@@ -62,7 +72,7 @@ The agent playground starts in sample mode. The live check uses the configured T
 
 The issuer and wallet show a replayable tour on first use in each browser. Switch between Gallery and List in the wallet. Badges reflect active certificates (one, three, or course completion) and are private wallet milestones.
 
-**Optional two-step verification** lives in Profile & settings. Run `npm run db:migrate` and set `NEXT_PUBLIC_APP_URL` to the exact HTTPS origin (localhost for development). Register one passkey after ThunderID sign-in. Save the one-time recovery code offline. It can remove the passkey after signing in if you lose your device. Only the latest verified access token is unlocked. After renewal, revisit the workspace to verify again. This is app-level protection for CertTrust workspaces and session APIs.
+**Optional two-step verification** lives in Profile & settings. Run `npm run db:migrate` and set `NEXT_PUBLIC_APP_URL` to the exact HTTPS origin (localhost for development). Register a primary passkey and up to five additional keys after ThunderID sign-in. Save the one-time recovery code offline. It can remove the passkey after signing in if you lose your device. Only the latest verified access token is unlocked. After renewal, revisit the workspace to verify again. This is app-level protection for CertTrust workspaces and session APIs.
 
 [Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Choose a course as the issuer and sign the sample. Switch to the student wallet, decide whether to reveal the grade, then verify the share. Change the course or simulate revocation and verify again against the original signature. All demo data and keys are temporary.
 

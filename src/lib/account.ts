@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { query } from './db';
 
 export const profileSchema = z.object({
+  handle: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9_-]{2,29}$/)
+    .nullish(),
   display_name: z.string().trim().min(1).max(80),
   bio: z.string().trim().max(280),
   published: z.boolean(),
@@ -35,7 +41,7 @@ export interface Showcase {
 export async function getProfile(user: string) {
   return (
     await query<Profile>(
-      'SELECT public_id, display_name, bio, published, share_ids FROM account_profiles WHERE user_id = $1',
+      'SELECT public_id, handle, display_name, bio, published, share_ids FROM account_profiles WHERE user_id = $1',
       [user],
     )
   ).rows[0];
@@ -73,11 +79,18 @@ export async function saveProfile(user: Owner, profile: Profile) {
   )
     return null;
   const result = await query<Profile>(
-    `INSERT INTO account_profiles(user_id,display_name,bio,published,share_ids)
-    VALUES ($1,$2,$3,$4,$5::uuid[]) ON CONFLICT(user_id) DO UPDATE SET
-    display_name=excluded.display_name,bio=excluded.bio,published=excluded.published,share_ids=excluded.share_ids
-    RETURNING public_id,display_name,bio,published,share_ids`,
-    [user.sub, profile.display_name, profile.bio, profile.published, profile.share_ids],
+    `INSERT INTO account_profiles(user_id,display_name,bio,published,share_ids,handle)
+    VALUES ($1,$2,$3,$4,$5::uuid[],$6) ON CONFLICT(user_id) DO UPDATE SET
+    display_name=excluded.display_name,bio=excluded.bio,published=excluded.published,share_ids=excluded.share_ids,handle=excluded.handle
+    RETURNING public_id,handle,display_name,bio,published,share_ids`,
+    [
+      user.sub,
+      profile.display_name,
+      profile.bio,
+      profile.published,
+      profile.share_ids,
+      profile.handle ?? null,
+    ],
   );
   return result.rows[0];
 }
