@@ -303,3 +303,7 @@ For a separate deployment, use [the environment example](.env.example) as a list
 ## License
 
 Released under the [MIT License](LICENSE).
+
+### ThunderID callback storage
+
+Use `npm run dev` or `npm run build`. The pre-script applies an idempotent workaround to the installed ThunderID Next 1.33.1 server client. Next.js instrumentation makes the PostgreSQL sign-in state adapter available even when a callback starts on a new worker before the provider renders. The adapter expires entries after 15 minutes and prunes them on writes. Recheck the workaround on SDK upgrades and remove it when the SDK supports configuring cold server actions directly.

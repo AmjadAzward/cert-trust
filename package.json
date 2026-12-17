@@ -15,7 +15,9 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env --import tsx db/seed.ts",
     "keygen": "tsx scripts/generate-keys.ts",
-    "setup:thunderid": "tsx scripts/setup-thunderid.ts"
+    "setup:thunderid": "tsx scripts/setup-thunderid.ts",
+    "prebuild": "node scripts/thunder-storage.mjs",
+    "predev": "node scripts/thunder-storage.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
