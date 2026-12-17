@@ -5,12 +5,14 @@ const canonical_url = 'https://cert-trust.vercel.app/blog';
 const title = 'How I built a certificate verifier that lets students keep their grades private';
 const headers = {
   'api-key': key,
-  'Content-Type': 'application/json',
-  Accept: 'application/vnd.forem.api-v1+json',
-  'User-Agent': 'CertTrust blog publisher',
+  'User-Agent': 'CertTrust publisher',
 };
 async function api(endpoint, options = {}) {
-  const res = await fetch('https://dev.to/api/' + endpoint, { headers, redirect: 'error', ...options });
+  const res = await fetch('https://dev.to/api/' + endpoint, {
+    headers: options.body ? { ...headers, 'Content-Type': 'application/json' } : headers,
+    redirect: 'error',
+    ...options,
+  });
   if (!res.ok) throw Error('DEV request failed with status ' + res.status);
   return res.json();
 }
