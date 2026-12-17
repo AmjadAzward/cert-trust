@@ -22,6 +22,8 @@
 
 Built for the **ThunderID Community Challenge**.
 
+[![CertTrust homepage showing a verified sample certificate and shortcuts to the issuer console, student wallet, and certificate verification](docs/assets/interface.png)](https://cert-trust.vercel.app)
+
 > [!IMPORTANT]
 > **Security & Verification Model:** Each protected API verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
 
