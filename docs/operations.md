@@ -23,12 +23,16 @@ All four gateway connectors remain hidden until both their HTTPS URL and server 
 
 Append `_URL` and `_TOKEN` to each prefix. CertTrust sends a JSON POST with bearer authentication and a `service` value of `apple`, `google`, `openid4vci` or `openid4vp`. For wallet exports, a signed-in holder must approve an active reusable share. The request includes its `verificationUrl`. Treat the URL as confidential. Validate the issuer, signature, status, holder binding and disclosure before exporting. The configured adapter must handle signing, authorization, proof validation, status updates and platform credentials. The presentation gateway handles verifier challenges and displays its own result. CertTrust never treats opening an external URL as proof. Test against sandbox providers before enabling these options.
 
+## GitHub Actions setup
+
+The [checks](workflows/check.yml) and [encrypted backup](workflows/backup.yml) definitions are templates. They are inactive until an authorized repository maintainer places them in `.github/workflows/` using a GitHub connection with workflow permission. After activation, confirm a successful checks run before relying on CI. Backup jobs additionally require the configuration below.
+
 ## Delivery and monitoring
 
 - Configure `RESEND_API_KEY` and `CERTTRUST_MAIL_FROM` with a verified sender to enable transactional issuance, revocation and unfamiliar-device notices. Delivery runs after the response. Failures are logged without recipient details. There is no persistent retry queue. Use a sandbox sender first.
 - Device history shows visits to protected CertTrust routes. Browser and OS estimates can be inaccurate. Revoking a session denies its next protected request and does not sign the user out of other ThunderID applications. The unfamiliar-device alert lasts 24 hours.
 - Server errors go to deployment logs. Optional `CERTTRUST_ERROR_WEBHOOK` receives the error name, digest and route template by HTTPS. Browser rendering failures log locally.
-- The GitHub checks workflow runs on pushes and pull requests. Vercel's Git integration deploys main independently. Use Node 24 for CI.
+- Once installed, the GitHub checks workflow runs on pushes and pull requests. Vercel's Git integration deploys main independently. Use Node 24 for CI.
 
 ## Backups
 
