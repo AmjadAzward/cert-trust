@@ -46,6 +46,25 @@ async function consume(slot: string) {
   ).payload;
 }
 export async function GET(req: NextRequest) {
+  // The ThunderID session uses SameSite=Strict. Start a same-origin navigation
+  // before reading it, without relaxing cookie policy or interpolating any URL.
+  if (!req.nextUrl.searchParams.has('resume')) {
+    const nonce = random();
+    return new Response(
+      `<!doctype html><html lang="en"><title>Connecting | CertTrust</title>
+    <p>Returning to your wallet…</p><script nonce="${nonce}">
+    const url=new URL(location.href);url.searchParams.set('resume','1');location.replace(url.href)
+    </script></html>`,
+      {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'`,
+        },
+      },
+    );
+  }
   const redirect = (step: string) => {
     const res = NextResponse.redirect(origin + '/credentials?step=' + step);
     res.headers.set('Referrer-Policy', 'no-referrer');
