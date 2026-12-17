@@ -133,3 +133,10 @@ CREATE TABLE IF NOT EXISTS passkey_challenges (
   challenge text NOT NULL,
   expires_at timestamptz NOT NULL DEFAULT now() + interval '5 minutes'
 );
+
+CREATE TABLE IF NOT EXISTS thunder_signin_state (
+  state_key text PRIMARY KEY,
+  payload text NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS thunder_signin_expiry ON thunder_signin_state(expires_at);

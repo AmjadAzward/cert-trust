@@ -185,3 +185,15 @@ it('binds the passkey check to both the user and the current access token', asyn
   expect((await passkeyFor({ ...user, accessToken: 'session-2' })).locked).toBe(true);
   expect((await passkeyFor({ ...user, sub: 'holder-2' })).key).toBeUndefined();
 });
+
+it('isolates, expires and clears shared OAuth sign-in state', async () => {
+  const { signinStorage: { sessionState: store } } = await import('@/lib/signinStorage');
+  await store.setData('first', 'pending');
+  await store.setData('second', 'expired', -1);
+  expect(await store.getData('second')).toBe('{}');
+  expect(await store.getData('first')).toBe('pending');
+  await store.setData('first', 'updated');
+  expect(await store.getData('first')).toBe('updated');
+  await store.removeData('first');
+  expect(await store.getData('first')).toBe('{}');
+});

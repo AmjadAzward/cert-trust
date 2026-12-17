@@ -1,3 +1,4 @@
+import { signinStorage } from '@/lib/signinStorage';
 import { T } from '@/components/Preferences';
 import { cookies } from 'next/headers';
 import { PreferencesProvider } from '@/components/Preferences';
@@ -25,7 +26,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={['si', 'ta'].includes(lang) ? lang : 'en'} data-theme={theme}>
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
         <PreferencesProvider language={lang} mode={theme}>
-          <ThunderIDProvider>
+          <ThunderIDProvider storage={signinStorage}>
             <Navbar />
             <main className="flex-1">{children}</main>
             <footer className="no-print border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
