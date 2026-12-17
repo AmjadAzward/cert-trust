@@ -196,19 +196,27 @@ main:has(.hero)::before {
   }
 }
 
-/* Keep the identity provider's buttons aligned with the navigation. */
-header .account-controls > button {
+/* Override ThunderID's default button styling in the navbar and access cards. */
+header .account-controls > button,
+main .access > button {
   border-radius: 999px;
   min-height: 44px;
   font: 700 .875rem var(--font-sans);
 }
-header .account-controls > button:last-child {
+header .account-controls > button:last-child,
+main .access > button {
   background: light-dark(#151632, #6948ed);
   border-color: transparent;
   color: white;
   padding-inline: 1.5rem;
 }
-header .account-controls > button:last-child:hover {
+main .access > button {
+  max-width: 100%;
+  white-space: normal;
+  cursor: pointer;
+}
+header .account-controls > button:last-child:hover,
+main .access > button:hover {
   background: var(--color-brand-700);
 }
 @media (prefers-reduced-motion: no-preference) {

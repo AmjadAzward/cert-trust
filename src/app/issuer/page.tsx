@@ -27,7 +27,7 @@ export default async function IssuerPage() {
         <p className="text-sm text-slate-600">
           Sign in with your issuer account to manage templates and issue certificates.
         </p>
-        <SignInButton className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 cursor-pointer">
+        <SignInButton>
           <T>{'Sign in with ThunderID'}</T>
         </SignInButton>
       </div>
