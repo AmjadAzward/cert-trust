@@ -2,7 +2,7 @@
 
 <img src="docs/assets/banner.svg" alt="Digital Certificates | CertTrust" width="100%" />
 
-[**Open CertTrust**](https://cert-trust.vercel.app) · [Verify a certificate](https://cert-trust.vercel.app/verify) · [Local setup](#quick-start-local-development)
+[**Challenge walkthrough**](https://cert-trust.vercel.app/challenge) · [DEV.to article](https://dev.to/mohamed_amjad_695ddff64fe/how-i-built-a-certificate-verifier-that-lets-students-keep-their-grades-private-poj) · [**Open CertTrust**](https://cert-trust.vercel.app) · [Verify a certificate](https://cert-trust.vercel.app/verify) · [Local setup](#quick-start-local-development)
 
 
 [![Next.js](https://img.shields.io/badge/Next.js-16_App_Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
@@ -18,20 +18,44 @@
 
 ---
 
-**CertTrust** lets educational institutes issue tamper-proof digital certificates to students, gives students a selective-disclosure wallet to choose exactly what they share, and lets employers verify authenticity and revocation status in one click without creating an account.
+# CertTrust
 
-Built for the **ThunderID Community Challenge**.
+Can a student prove they completed Robotics without revealing their grade? **CertTrust** lets an institution sign a certificate once, the student choose which optional fields to share, and a recruiter check the signature and current status without an account.
+
+## ThunderID Community Challenge
+
+| Resource | What to explore |
+| --- | --- |
+| [Challenge page](https://cert-trust.vercel.app/challenge) | Start here for the walkthrough, interactive exercises and architecture diagrams. |
+| [Published DEV.to article](https://dev.to/mohamed_amjad_695ddff64fe/how-i-built-a-certificate-verifier-that-lets-students-keep-their-grades-private-poj) | How I built a certificate verifier that lets students keep their grades private |
+| [Two-minute narrated video](https://cert-trust.vercel.app/certtrust-demo.mp4) | [Watch with English captions](https://cert-trust.vercel.app/blog) · [Transcript](public/transcript.txt) · [WebVTT](public/walkthrough.vtt) |
+| [Live application](https://cert-trust.vercel.app) | Open the issuer console, student wallet or public verifier. |
+| [Public repository](https://github.com/AmjadAzward/cert-trust) | [Local setup](#quick-start-local-development) · [Sequence diagrams](docs/architecture.md) · [Operations guide](docs/operations.md) |
+
+### Try it without signing in
+
+1. In the [interactive demo](https://cert-trust.vercel.app/demo), select **Robotics** and sign the sample. Leave the grade hidden, share the sample and verify it. The browser uses a temporary key and creates no permanent record.
+2. Change the course and verify again. The signature fails. Restore the course and simulate revocation to see how an authentic signature can coexist with a withdrawn certificate.
+3. In the [agent playground](https://cert-trust.vercel.app/demo#agent), select **Check live ThunderID permissions**. Compare **Draft** with **Issue** and **Revoke**. The check returns authorization decisions without changing any records.
 
 [![CertTrust homepage showing a verified sample certificate and shortcuts to the issuer console, student wallet, and certificate verification](docs/assets/interface.png)](https://cert-trust.vercel.app)
 
-> [!IMPORTANT]
-> **Security & Verification Model:** Each protected API verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
+## How ThunderID fits
 
----
+| Flow | What ThunderID does | What CertTrust does |
+| --- | --- | --- |
+| Sign-in | Authenticates people through OpenID Connect and issues access tokens. | Checks tokens against ThunderID’s public keys, enforces roles and scopes, and resolves the issuer’s institution. |
+| Draft assistant | Issues a separate client credentials token with the single scope `certtrust:drafts:create`. | Validates the service token and lets the registrar review wording before issuing. |
+| Profile credential | Issues a holder-bound SD-JWT through OpenID4VCI and verifies an encrypted OpenID4VP presentation. | Generates the holder key in the browser, asks for consent and validates the signed result for the current transaction. |
+| Course certificate | Identifies the issuer and holder during protected actions. | Signs each record with the deployment’s Ed25519 key and checks disclosures, expiry and revocation when someone opens a share. |
 
-## OpenID4VC profile wallet
+### Try the OpenID4VC profile wallet
 
-Sign in to [the browser wallet](https://cert-trust.vercel.app/credentials) with a ThunderID profile containing first and family names. Authorize the same account, collect a ten-minute SD-JWT and choose whether to present just the first name. This built-in flow uses the deployed ThunderID issuer and verifier directly. External gateway adapters are optional. See [configuration and limits](docs/operations.md) and [sequence diagrams](docs/architecture.md).
+1. [Sign in](https://cert-trust.vercel.app/wallet) with a ThunderID account that has first and family names.
+2. Open the [profile wallet](https://cert-trust.vercel.app/credentials), authorize the same account and choose **Collect credential**.
+3. Choose **Present first name**. ThunderID verifies the presentation without receiving the family-name disclosure. The presentation includes a subject identifier and public key.
+
+The credential lasts ten minutes. Refreshing or closing the page clears the browser key and credential. A profile attribute alone cannot establish legal identity, enrollment or a course award. The hosted browser flow has been tested end to end. See [native wallet setup and external wallet limits](docs/operations.md#native-thunderid-profile-wallet).
 
 ## Workspace tools
 
@@ -68,19 +92,13 @@ Both workspaces have a sidebar on desktop and a compact menu on mobile. **Profil
 - In **Wallet**, open a share link’s **QR** action and choose **Download QR code**. Anyone with that image can access the disclosed details while the link is active.
 - On **Verify**, choose a saved QR image or screenshot up to 10 MB. Your browser extracts the verification token locally and requests the result from CertTrust. Links from another installation must be opened on that site.
 
-## Try the new workflows
-
-[Explore the challenge entry](https://cert-trust.vercel.app/challenge) · [Read the challenge blog](https://cert-trust.vercel.app/blog) · [Watch the narrated two-minute walkthrough](https://cert-trust.vercel.app/certtrust-demo.mp4) · [Check the agent’s permissions](https://cert-trust.vercel.app/demo#agent)
-
-The agent playground starts in sample mode. The live check uses the configured ThunderID draft client and returns four permission decisions without exposing its token or writing certificates. Expand the cryptographic proof after signing to inspect the commitment, signature and verification result.
+### Certificate workflows
 
 The issuer and wallet show a replayable tour on first use in each browser. Switch between Gallery and List in the wallet. Badges reflect active certificates (one, three, or course completion) and are private wallet milestones.
 
 **Optional two-step verification** lives in Profile & settings. Run `npm run db:migrate` and set `NEXT_PUBLIC_APP_URL` to the exact HTTPS origin (localhost for development). Register a primary passkey and up to five additional keys after ThunderID sign-in. Save the one-time recovery code offline. It can remove the passkey after signing in if you lose your device. Only the latest verified access token is unlocked. After renewal, revisit the workspace to verify again. This is app-level protection for CertTrust workspaces and session APIs.
 
-[Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Choose a course as the issuer and sign the sample. Switch to the student wallet, decide whether to reveal the grade, then verify the share. Change the course or simulate revocation and verify again against the original signature. All demo data and keys are temporary.
-
-| Where | Workflow |
+| Workspace | Action |
 | --- | --- |
 | Issuer → Analytics | Switch between 7 and 30 UTC days. Select issued certificates, verification requests or revocations to update the chart and daily counts. Requests can include repeat visits. |
 | Issuer → Templates | Preview a classic or modern layout, add a logo, choose the accent color and enter a signer name. Select the saved template during issuance to style the wallet PDF. The signer name is decorative. The Ed25519 signature authenticates the record. |
@@ -100,15 +118,8 @@ For a ThunderID service identity, assign only `certtrust:drafts:create`, enable 
 
 Existing deployments must run `npm run db:migrate` before enabling these features. The migration adds template designs and one-time share state without changing existing link behavior.
 
-## Core Capabilities
-
-| Role | Route | What It Does |
-| :--- | :--- | :--- |
-| **Issuer (Institute Staff)** | `/issuer` | Signs in via ThunderID (`issuer` role / `certtrust:certificates:issue`). Creates reusable certificate templates, drafts wording with an isolated draft-only AI helper, signs & issues certificates, revokes compromised/superseded records, and inspects the audit trail. |
-| **Holder (Student)** | `/wallet` | Signs in via ThunderID (`student` role). Views issued credentials, toggles individual fields on or off (for example hiding `grade` while keeping `course` and `credits`), generates unguessable share links and QR codes, enables/disables links anytime, and prints/exports PDFs with embedded QR codes. |
-| **Verifier (Employer)** | `/verify/[token]` | Requires **zero account**. Displays a clear green/red verification banner (`Valid`, `Revoked`, `Invalid Signature`, `Expired`, `Not Found`), trilingual English / සිංහල / தமிழ் labels, disclosed attributes, and an in-browser WebCrypto Ed25519 + commitment verifier. |
-
----
+> [!NOTE]
+> Anyone with a working share link can see its public details and selected fields. Keep sensitive information out of titles and summaries. A single-use link cannot prevent screenshots.
 
 ## Architecture
 
@@ -126,6 +137,7 @@ flowchart LR
     TID_Auth["Sign-In / OIDC / Flow API"]
     TID_RBAC["Resource Server, Roles & Groups"]
     TID_JWKS["GET /oauth2/jwks"]
+    VC["OpenID4VCI issuance and OpenID4VP verification"]
   end
 
   subgraph App["CertTrust Next.js App (:3000)"]
@@ -137,7 +149,11 @@ flowchart LR
     Verify["Public /verify/[token] (Rate Limited)"]
   end
 
-  DB[("PostgreSQL / Supabase / PGlite")]
+  DB[("Neon PostgreSQL / local PostgreSQL or PGlite")]
+  Student --> BrowserWallet["Browser wallet /credentials"]
+  BrowserWallet --> Callback["CertTrust /credentials/callback"]
+  Callback <--> VC
+  Callback --> DB
 
   Issuer --> TID_Auth
   Student --> TID_Auth
@@ -162,9 +178,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> **Why Ed25519 + ThunderID IAM (Plan B)?** Phase 0 research inspected `thunder-id/thunderid` and `thunder-id/javascript-sdks` in depth. See [docs/ThunderID-findings.md](docs/ThunderID-findings.md) for the full analysis of ThunderID's OpenID4VCI/OpenID4VP capabilities and why pairing ThunderID IAM with per-certificate Ed25519 selective-disclosure commitments fits asynchronous employer verification and instant revocation.
-
----
+> [Detailed diagrams](docs/architecture.md) trace sign-in, agent authorization, issuance and presentation. Recruiters can verify course certificates asynchronously. The profile presentation requires the holder to approve a fresh challenge.
 
 ## Tech Stack
 
@@ -183,7 +197,7 @@ flowchart LR
 ## Quick Start (Local Development)
 
 ### Prerequisites
-- **Node.js 20+** (verified on Node 25) and **npm**
+- **Node.js 24** and **npm** (recommended for the test suite)
 - **Docker & Docker Compose v2+** (for Option A) or **npx** only (for Option B)
 
 ### 1. Start ThunderID and Database
@@ -201,10 +215,12 @@ npx thunderid --plane dp            # starts ThunderID gateway on https://localh
 
 ### 2. Bootstrap ThunderID App, Resource Server, Roles & `.env`
 
-Run the automated setup script with the `admin` password printed by ThunderID:
+From the repository root in Bash or Zsh, run the following commands. At the silent `read` prompt, enter the local admin password printed by ThunderID and press Return. This bootstrap is for local development only.
 ```bash
-npm install
-THUNDERID_ADMIN_PASSWORD=<admin-password> npm run setup:thunderid
+npm ci
+read -rs THUNDERID_ADMIN_PASSWORD
+THUNDERID_ADMIN_PASSWORD="$THUNDERID_ADMIN_PASSWORD" npm run setup:thunderid
+unset THUNDERID_ADMIN_PASSWORD
 ```
 
 This creates:
@@ -212,6 +228,8 @@ This creates:
 - Roles (`issuer`, `student`, `draft_agent`) and Groups (`certtrust-issuers`, `certtrust-students`)
 - Local demo accounts only (`registrar`, `nimali`, `kasun` — password `CertTrust#2026!`)
 - Registered `CertTrust` Next.js application + `.env` with Ed25519 keys
+
+The generated `.env` uses PGlite for both options. To use the Compose database, change `DATABASE_URL` to `postgresql://certtrust:certtrust_dev_password@localhost:5432/certtrust` before migrating, adjusting any overridden credentials. An existing populated `.env` is preserved. Configure the [profile wallet](docs/operations.md#native-thunderid-profile-wallet) and draft service separately.
 
 <details>
 <summary>Manual ThunderID Console configuration (alternative to setup:thunderid)</summary>
@@ -262,13 +280,13 @@ Certificate Fields: { course: "Applied ML", grade: "A+ (94%)" }
         |
         +--> Canonical JSON Envelope (metadata + fieldCommitments)
                 |
-                +--> Signed with Institute Ed25519 Private Key (EdDSA)
+                +--> Signed with the CertTrust deployment’s Ed25519 key (EdDSA)
                      Public JWK published at /.well-known/certtrust-keys.json
 ```
 
-When a student shares only `["course"]`, the verifier receives **only** `course` and `salt_course`. Hidden fields (`grade`) and their salts never leave the server, and brute-forcing hidden values from `C_grade` is blocked by the 128-bit random salt.
+When the student selects only `course`, the verifier receives the signed metadata and commitments, plus the course value and its salt. The grade and its salt stay out of the public response. Each random salt prevents a verifier from checking a short list of possible grades against the hash alone.
 
----
+For certificates bound to a ThunderID account, the recipient ID takes precedence over email. Email matching applies only to records without an assigned recipient ID. Each holder manages their own links.
 
 ## Quality Checks & Tests
 
@@ -287,9 +305,11 @@ npm run build       # Production Next.js build
 | :--- | :--- |
 | [docs/ThunderID-findings.md](docs/ThunderID-findings.md) | Phase 0 research on ThunderID deployment, Next.js SDK, RBAC, and OpenID4VCI/VP evaluation |
 | [docs/architecture.md](docs/architecture.md) | Sequence diagrams, selective-disclosure commitment math, schema, and security controls |
-| [docs/api.md](docs/api.md) | Complete REST API reference, auth rules, and response shapes |
+| [docs/api.md](docs/api.md) | Core REST API reference, auth rules, and response shapes |
 | [docs/test-plan.md](docs/test-plan.md) | Automated Vitest suite and end-to-end verification checklist |
-| [docs/demo-script.md](docs/demo-script.md) | 2-minute walkthrough script for video submission |
+| [Video transcript](public/transcript.txt) | Narration from the published two-minute walkthrough |
+| [DEV.to article source](docs/devto.md) | Markdown for the published article |
+| [Operations](docs/operations.md) | Institution mapping, native credentials, optional gateways, monitoring and backup setup |
 | [docs/blog-notes.md](docs/blog-notes.md) | Engineering notes and lessons learned for blog publication |
 
 ---
@@ -308,18 +328,18 @@ For a separate deployment, use [the environment example](.env.example) as a list
 
 ---
 
-## Roadmap
+### ThunderID callback storage
 
-- [ ] Optional ThunderID OpenID4VCI Student Identity Pass alongside per-certificate credentials
-- [ ] Multi-institute onboarding and key rotation management (`/.well-known/certtrust-keys.json` multi-key JWKS)
-- [ ] Redis-backed distributed rate limiting for multi-region serverless deployments
+Use `npm run dev` or `npm run build`. The pre-script applies an idempotent workaround to the installed ThunderID Next 1.33.1 server client. Next.js instrumentation makes the PostgreSQL sign-in state adapter available even when a callback starts on a new worker before the provider renders. The adapter expires entries after 15 minutes and prunes them on writes. Recheck the workaround on SDK upgrades and remove it when the SDK supports configuring cold server actions directly.
 
----
+## Deployment status and limits
+
+- **Institutions** — Production uses one institution. Administrators can map additional ThunderID organizations with `npm run institutions`. Templates and records are scoped to the institution. All institutions currently share the deployment signing key.
+- **External wallets** — The integrated profile wallet works with the hosted ThunderID instance. The verifier advertises `x509_san_dns:localhost`. Independent wallet compatibility remains unverified. Apple Wallet, Google Wallet and external credential gateways require configured providers.
+- **Notifications** — In-app alerts are available. Email delivery and external error reporting require separate configuration.
+- **Automation** — Vercel deploys from `main`. The [CI checks](docs/workflows/check.yml) and [encrypted backups](docs/workflows/backup.yml) are inactive templates. See the [activation instructions](docs/operations.md#github-actions-setup).
+- **Rate limiting** — Limits are enforced in process. Multi-instance deployments need a shared store for a global limit.
 
 ## License
 
 Released under the [MIT License](LICENSE).
-
-### ThunderID callback storage
-
-Use `npm run dev` or `npm run build`. The pre-script applies an idempotent workaround to the installed ThunderID Next 1.33.1 server client. Next.js instrumentation makes the PostgreSQL sign-in state adapter available even when a callback starts on a new worker before the provider renders. The adapter expires entries after 15 minutes and prunes them on writes. Recheck the workaround on SDK upgrades and remove it when the SDK supports configuring cold server actions directly.
