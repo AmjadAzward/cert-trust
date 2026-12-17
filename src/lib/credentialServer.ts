@@ -1,7 +1,10 @@
 import { calculateJwkThumbprint, createRemoteJWKSet, importJWK, jwtVerify, type JWK } from 'jose';
 import { definition, firstName, handle, hash64, profileType, type Presentation } from './credential';
 import { z } from 'zod';
-export const issuer = process.env.NEXT_PUBLIC_THUNDERID_BASE_URL!.replace(/\/+$/, '');
+export const issuer = (process.env.NEXT_PUBLIC_THUNDERID_BASE_URL || 'https://localhost:8090').replace(
+  /\/+$/,
+  '',
+);
 export const jwks = createRemoteJWKSet(new URL(issuer + '/oauth2/jwks'));
 export async function provider(path: string, options: RequestInit = {}) {
   const response = await fetch(issuer + path, {

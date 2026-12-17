@@ -128,6 +128,12 @@ export default function HomePage() {
             >
               <T>{'Try the interactive demo →'}</T>
             </Link>
+            <Link
+              className="mt-4 inline-block text-sm font-bold text-violet-200 hover:text-white sm:ml-5"
+              href="/challenge"
+            >
+              Challenge walkthrough →
+            </Link>
           </div>
           <SampleCertificate />
         </div>

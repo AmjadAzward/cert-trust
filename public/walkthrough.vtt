@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.150 --> 00:00:03.662
+A recruiter asks for proof that you finished Robotics.
+
+00:00:03.662 --> 00:00:07.195
+Would you send your entire transcript, grades and all?
+
+00:00:07.675 --> 00:00:11.150
+I built CertTrust so students can answer that question with
+
+00:00:11.150 --> 00:00:14.645
+a single link, and choose which details go with it.
+
+00:00:15.125 --> 00:00:19.400
+It starts with ThunderID. The registrar signs in, and CertTrust
+
+00:00:19.400 --> 00:00:23.695
+checks their permissions before allowing them to issue a certificate.
+
+00:00:24.175 --> 00:00:28.125
+Even the drafting assistant has its own identity. Here,
+
+00:00:28.125 --> 00:00:32.095
+a live check shows exactly what ThunderID lets it do.
+
+00:00:32.575 --> 00:00:35.788
+Draft a description? Yes. Issue a
+
+00:00:35.788 --> 00:00:39.020
+certificate? Denied. The registrar stays in control.
+
+00:00:39.500 --> 00:00:42.575
+Let's try a sample. I'll choose Robotics for
+
+00:00:42.575 --> 00:00:45.670
+Alex Lee, then sign the record in this browser.
+
+00:00:46.150 --> 00:00:49.725
+The signature covers the course and a salted hash of
+
+00:00:49.725 --> 00:00:53.320
+the grade. That lets Alex keep the original grade private.
+
+00:00:53.800 --> 00:00:56.488
+In the wallet, Alex can include the grade or
+
+00:00:56.488 --> 00:00:59.195
+leave it out. Let's leave it out and share.
+
+00:00:59.675 --> 00:01:03.000
+The recruiter can verify the course. On a real
+
+00:01:03.000 --> 00:01:06.345
+certificate, they can do this without creating an account.
+
+00:01:06.825 --> 00:01:10.388
+But watch what happens if I change the course.
+
+00:01:10.388 --> 00:01:13.970
+The original signature fails, and the verifier sees a warning.
+
+00:01:14.450 --> 00:01:18.625
+Now I'll restore the course and simulate revocation. The
+
+00:01:18.625 --> 00:01:22.820
+signature is authentic, but the issuer has withdrawn the certificate.
+
+00:01:23.300 --> 00:01:27.850
+For account details, CertTrust also works with ThunderID's digital
+
+00:01:27.850 --> 00:01:32.420
+credentials. Here's a live example using a demo account.
+
+00:01:32.900 --> 00:01:36.938
+My browser creates a private key. ThunderID issues
+
+00:01:36.938 --> 00:01:40.995
+a short-lived credential containing my first and family names.
+
+00:01:41.475 --> 00:01:45.888
+I choose to present just my first name. ThunderID
+
+00:01:45.888 --> 00:01:50.320
+checks the encrypted presentation, and CertTrust validates the signed result.
+
+00:01:50.800 --> 00:01:54.750
+Try the interactive demo yourself. Change a course, hide a
+
+00:01:54.750 --> 00:01:58.720
+grade, or test the assistant's permissions at the link on screen.

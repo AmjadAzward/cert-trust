@@ -1,0 +1,31 @@
+CertTrust | ThunderID Community Challenge
+
+A recruiter asks for proof that you finished Robotics. Would you send your entire transcript, grades and all?
+
+I built CertTrust so students can answer that question with a single link, and choose which details go with it.
+
+It starts with ThunderID. The registrar signs in, and CertTrust checks their permissions before allowing them to issue a certificate.
+
+Even the drafting assistant has its own identity. Here, a live check shows exactly what ThunderID lets it do.
+
+Draft a description? Yes. Issue a certificate? Denied. The registrar stays in control.
+
+Let's try a sample. I'll choose Robotics for Alex Lee, then sign the record in this browser.
+
+The signature covers the course and a salted hash of the grade. That lets Alex keep the original grade private.
+
+In the wallet, Alex can include the grade or leave it out. Let's leave it out and share.
+
+The recruiter can verify the course. On a real certificate, they can do this without creating an account.
+
+But watch what happens if I change the course. The original signature fails, and the verifier sees a warning.
+
+Now I'll restore the course and simulate revocation. The signature is authentic, but the issuer has withdrawn the certificate.
+
+For account details, CertTrust also works with ThunderID's digital credentials. Here's a live example using a demo account.
+
+My browser creates a private key. ThunderID issues a short-lived credential containing my first and family names.
+
+I choose to present just my first name. ThunderID checks the encrypted presentation, and CertTrust validates the signed result.
+
+Try the interactive demo yourself. Change a course, hide a grade, or test the assistant's permissions at the link on screen.

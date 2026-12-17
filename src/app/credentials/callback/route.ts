@@ -8,7 +8,7 @@ import { signinStorage } from '@/lib/signinStorage';
 import { query } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rateLimit';
 
-const origin = new URL(process.env.NEXT_PUBLIC_APP_URL!).origin;
+const origin = new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').origin;
 const callback = origin + '/credentials/callback';
 const key = () =>
   createHash('sha256')

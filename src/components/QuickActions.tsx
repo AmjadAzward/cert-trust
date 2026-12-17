@@ -11,6 +11,8 @@ const pages = [
 type Row = { title: string; href: string };
 const shortcuts: Row[] = [
   ...pages.map(([title, href]) => ({ title, href })),
+  { title: 'Challenge walkthrough', href: '/challenge' },
+  { title: 'Profile credential', href: '/credentials' },
   { title: 'Interactive demo', href: '/demo' },
   { title: 'Agent playground', href: '/demo#agent' },
   { title: 'Build story', href: '/blog' },
@@ -118,7 +120,12 @@ export function QuickActions() {
         </button>
         {bell}
       </nav>
-      <div className="no-print fixed bottom-5 right-5 z-20 hidden items-center rounded-full border border-slate-200 bg-white p-1 shadow-lg md:flex">
+      <div
+        className={
+          'no-print fixed bottom-5 right-5 z-20 hidden items-center rounded-full border border-slate-200 bg-white p-1 shadow-lg ' +
+          (path === '/challenge' ? '2xl:flex' : 'md:flex')
+        }
+      >
         <button
           onClick={() => open()}
           aria-label="Search"

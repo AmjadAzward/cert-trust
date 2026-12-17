@@ -63,3 +63,74 @@ Defined in [db/schema.sql](../db/schema.sql):
 - **Draft-only Agent Isolation:** `POST /api/issuer/ai-draft` accepts `certtrust:drafts:create`, whereas `POST /api/issuer/certificates` strictly requires `certtrust:certificates:issue` / `issuer` role.
 - **Rate Limiting:** `GET /api/verify/[token]` and `/verify/[token]` apply a sliding-window rate limit keyed by SHA-256-hashed client IP.
 - **Input Validation:** All mutation routes validate JSON bodies with `zod` schemas.
+
+## What the assistant can do
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Registrar
+  participant App as CertTrust API
+  participant ID as ThunderID
+  participant Agent as Draft engine
+  participant DB as PostgreSQL
+  Registrar->>App: Request wording with a verified session
+  App->>App: Check session, device, optional passkey and permission
+  App->>ID: Client credentials, resource and drafts:create scope
+  ID-->>App: Signed service token
+  App->>App: Check issuer, audience and exact draft permission
+  alt Cloud selected for this English draft and configured
+    App->>Agent: Title and category
+  else Local template
+    App->>Agent: Compose text locally
+  end
+  Agent-->>App: Suggested wording
+  App->>DB: Record draft activity
+  App-->>Registrar: Editable draft
+  Registrar->>App: Separate request to issue
+  App->>App: Require issuer privileges and matching institution
+```
+
+## Browser wallet and selective presentation
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor H as Holder
+  participant W as Browser wallet
+  participant C as CertTrust
+  participant D as Encrypted transaction store
+  participant T as ThunderID
+  H->>C: Authorize with an unlocked CertTrust session
+  C->>D: Save PKCE verifier bound to state and session for five minutes
+  W->>T: OAuth authorization request with S256 challenge
+  T-->>W: Return authorization code and state
+  W->>C: Resume on same origin with strict session cookie
+  C->>D: Atomically consume state and verifier
+  C->>T: Redeem authorization code with PKCE
+  C->>C: Verify token issuer, subject and wallet client
+  C->>D: Seal short-lived grant for one use
+  W->>W: Generate non-exportable ES256 private key
+  W->>C: Ask for issuer nonce
+  C->>T: POST /openid4vci/nonce
+  T-->>W: Nonce via CertTrust
+  W->>C: Signed proof of key possession
+  C->>T: Redeem grant and submit holder proof
+  T-->>C: Signed SD-JWT with two disclosures
+  C->>C: Check signature, type, expiry, holder binding and first-name hash
+  C-->>W: Credential held in page memory
+  H->>W: Approve first name
+  C->>T: Initiate first-name presentation and fetch signed request
+  C->>C: Check key, response URI, state and requested claim
+  C->>D: Save session-bound transaction
+  C-->>W: Nonce, client ID and encryption key
+  W->>W: Omit family disclosure, sign binding and encrypt presentation
+  W->>C: Encrypted direct_post.jwt response
+  C->>D: Consume challenge once
+  C->>T: Submit encrypted response and check status
+  T-->>C: Signed result token
+  C->>C: Check signature, audience, issuer, expiry, transaction and definition
+  C-->>H: Verified first name
+```
+
+The deployed verifier identifies itself as `x509_san_dns:localhost`. The integrated wallet verifies the signed request against the configured ThunderID JWKS and restricts requests and responses to that deployment. External wallets may reject the certificate name. This is a same-deployment demonstration, not a claim of independent wallet conformance. A profile name can be user-supplied. It does not prove legal identity or enrollment. CertTrust uses the result for display only.

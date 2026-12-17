@@ -45,3 +45,15 @@ gpg --decrypt backup.dump.gpg | pg_restore --exit-on-error --no-owner --no-acl -
 ```
 
 Confirm certificate counts and verify a test record. Signing keys and provider configuration require independent recovery. OAuth state and outstanding passkey challenges are intentionally excluded.
+
+## Native ThunderID profile wallet
+
+The live profile flow uses the existing hosted ThunderID deployment. The optional gateway settings above are separate. For another deployment configure the following resources in ThunderID with your own organization and origin.
+
+1. Create a public wallet application with template `wallet`, client ID `certtrust-profile-wallet`, authorization code grant, PKCE S256, no client secret and the exact redirect URI `<NEXT_PUBLIC_APP_URL>/credentials/callback`. Enable the appropriate person schema and sign-in flow.
+2. Configure `certtrust-profile` as a `dc+sd-jwt` credential with VCT `urn:certtrust:profile:1`, validity 600 seconds, ES256 signing and given_name and family_name disclosures.
+3. Set up the presentation definition `certtrust-first-name` with that VCT, mandatory claim `given_name` and trusted issuer enforcement. Pin the deployment’s ES256 signing certificate. Revisit the trust anchor on key rotation. Use the trust configuration supported by your ThunderID version.
+4. The same account must complete both sign-ins. The server uses `THUNDERID_SESSION_SECRET` for a domain-separated transaction encryption key, `NEXT_PUBLIC_THUNDERID_BASE_URL` for the provider and the existing shared OAuth storage table for one-use state. Keep the site and issuer on HTTPS.
+5. Confirm that certificate names match the intended public hostname before external wallet trials. The current integrated flow checks a signed request against the configured issuer JWKS and fixed response URI. The current verifier advertises localhost in its client identifier.
+
+The walkthrough uses local synthetic English speech (Kokoro, af_heart), live product captures and a sample identity. The transcript and caption track sit alongside the video in public.

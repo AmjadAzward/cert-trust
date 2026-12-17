@@ -278,7 +278,12 @@ export function StudentWallet({ studentName, studentEmail, studentSub }: Props) 
         </div>
       }
     >
-      <a className="no-print block rounded-2xl bg-brand-50 p-4 text-brand-800 font-bold" href="/credentials">OpenID4VC · Collect and present a profile credential →</a>
+      <a
+        className="no-print block rounded-2xl bg-brand-50 p-4 text-brand-800 font-bold"
+        href="/credentials"
+      >
+        OpenID4VC · Collect and present a profile credential →
+      </a>
       {copiedToken && <Toast key={copiedToken}>Verification link copied</Toast>}
       <details className="no-print rounded-2xl border border-slate-200 bg-white p-4">
         <summary className="cursor-pointer text-sm font-bold">

@@ -254,3 +254,29 @@ it('scopes issuer activity and revocation to a mapped ThunderID organization', a
     await query('UPDATE institutes SET thunderid_ou_id=NULL WHERE id=$1', [primary.id]);
   }
 });
+
+it('keeps a subject-bound certificate and its links private across matching emails', async () => {
+  const cert = await issueCertificateRecord({
+    ...example,
+    institute: await getDefaultInstitute(),
+    recipientUserId: 'right-holder',
+  });
+  const other = { holderUserId: 'different-holder', holderEmail: example.recipientEmail };
+  const options = { certificateId: cert.id, label: 'Private', disclosedFields: [], ...other };
+  expect(
+    (await listHolderCertificates({ userId: other.holderUserId, email: other.holderEmail })).some(
+      (c) => c.id === cert.id,
+    ),
+  ).toBe(false);
+  expect(await createCertificateShare(options)).toBeNull();
+  const share = await createCertificateShare({ ...options, holderUserId: 'right-holder' });
+  expect(await setShareActiveStatus({ ...other, shareId: share!.id, isActive: false })).toBeNull();
+  expect(
+    await setShareActiveStatus({
+      ...other,
+      holderUserId: 'right-holder',
+      shareId: share!.id,
+      isActive: false,
+    }),
+  ).toBeTruthy();
+});

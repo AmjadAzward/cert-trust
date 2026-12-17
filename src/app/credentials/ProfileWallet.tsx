@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { firstName, present } from '@/lib/credential';
 async function post(action: string, data: object = {}) {
@@ -16,6 +16,15 @@ export function ProfileWallet({ step }: { step?: string }) {
   const [verified, show] = useState('');
   const [failed, fail] = useState(step === 'failed');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    function clear() {
+      store(undefined);
+      show('');
+      fail(true);
+    }
+    window.addEventListener('pagehide', clear);
+    return () => window.removeEventListener('pagehide', clear);
+  }, []);
   const ready = step === 'ready' && !failed;
   async function advance() {
     setBusy(true);

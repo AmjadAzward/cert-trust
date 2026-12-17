@@ -11,7 +11,7 @@
 [![ThunderID](https://img.shields.io/badge/ThunderID-IAM_%2B_JWKS-0F766E?style=for-the-badge&logo=shield&logoColor=white)](https://thunderid.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_%2B_PGlite-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Ed25519](https://img.shields.io/badge/Crypto-Ed25519_EdDSA-059669?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://datatracker.ietf.org/doc/html/rfc8032)
-[![Vitest](https://img.shields.io/badge/Tests-27_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-29_Passing-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
@@ -28,6 +28,10 @@ Built for the **ThunderID Community Challenge**.
 > **Security & Verification Model:** Each protected API verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
 
 ---
+
+## OpenID4VC profile wallet
+
+Sign in to [the browser wallet](https://cert-trust.vercel.app/credentials) with a ThunderID profile containing first and family names. Authorize the same account, collect a ten-minute SD-JWT and choose whether to present just the first name. This built-in flow uses the deployed ThunderID issuer and verifier directly. External gateway adapters are optional. See [configuration and limits](docs/operations.md) and [sequence diagrams](docs/architecture.md).
 
 ## Workspace tools
 
@@ -66,7 +70,7 @@ Both workspaces have a sidebar on desktop and a compact menu on mobile. **Profil
 
 ## Try the new workflows
 
-[Read the challenge blog](https://cert-trust.vercel.app/blog) · [Watch the captioned walkthrough](https://cert-trust.vercel.app/certtrust-demo.mp4) · [Check the agent’s permissions](https://cert-trust.vercel.app/demo#agent)
+[Explore the challenge entry](https://cert-trust.vercel.app/challenge) · [Read the challenge blog](https://cert-trust.vercel.app/blog) · [Watch the narrated two-minute walkthrough](https://cert-trust.vercel.app/certtrust-demo.mp4) · [Check the agent’s permissions](https://cert-trust.vercel.app/demo#agent)
 
 The agent playground starts in sample mode. The live check uses the configured ThunderID draft client and returns four permission decisions without exposing its token or writing certificates. Expand the cryptographic proof after signing to inspect the commitment, signature and verification result.
 

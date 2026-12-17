@@ -336,7 +336,7 @@ export async function listHolderCertificates(params: {
      LEFT JOIN certificate_templates t ON t.id = c.template_id AND t.institute_id = c.institute_id
      JOIN institutes i ON i.id = c.institute_id
      WHERE c.recipient_user_id = $1
-        OR ($2::text IS NOT NULL AND LOWER(c.recipient_email) = $2)
+        OR (c.recipient_user_id IS NULL AND $2::text IS NOT NULL AND LOWER(c.recipient_email) = $2)
      ORDER BY c.issued_at DESC`,
     [params.userId, email],
   );
@@ -352,9 +352,9 @@ export async function listHolderCertificates(params: {
          AND metadata->>'state' IN ('valid','revoked','invalid_signature')
        ORDER BY created_at DESC LIMIT 10
      ) AS recent_views FROM certificate_shares s
-     WHERE certificate_id = ANY($1::uuid[])
+     WHERE certificate_id = ANY($1::uuid[]) AND s.holder_user_id=$2
      ORDER BY created_at DESC`,
-    [certIds],
+    [certIds, params.userId],
   );
 
   const sharesByCert = new Map<string, ShareRow[]>();
@@ -384,7 +384,7 @@ export async function createCertificateShare(params: {
     const certRes = await client.query<CertificateRow>(
       `SELECT * FROM certificates
        WHERE id = $1
-         AND (recipient_user_id = $2 OR LOWER(recipient_email) = LOWER($3))`,
+         AND (recipient_user_id = $2 OR (recipient_user_id IS NULL AND LOWER(recipient_email) = LOWER($3)))`,
       [params.certificateId, params.holderUserId, params.holderEmail],
     );
     const cert = certRes.rows[0];
@@ -445,11 +445,9 @@ export async function setShareActiveStatus(params: {
        FROM certificates c
        WHERE cs.id = $1 AND cs.consumed_at IS NULL
          AND cs.certificate_id = c.id
-         AND (
-           cs.holder_user_id = $2
-           OR c.recipient_user_id = $2
-           OR LOWER(c.recipient_email) = LOWER($3)
-         )
+         AND cs.holder_user_id = $2
+         AND (c.recipient_user_id = $2 OR
+              (c.recipient_user_id IS NULL AND LOWER(c.recipient_email) = LOWER($3)))
        RETURNING cs.*`,
       [params.shareId, params.holderUserId, params.holderEmail, params.isActive],
     );

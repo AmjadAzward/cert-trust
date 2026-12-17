@@ -1,5 +1,8 @@
 import Link from 'next/link';
-export const metadata = { title: 'Building CertTrust with ThunderID' };
+export const metadata = {
+  title: 'Building CertTrust with ThunderID',
+  alternates: { canonical: '/blog' },
+};
 export default function Blog() {
   return (
     <article className="mx-auto max-w-3xl px-5 py-12 space-y-6 leading-8">
@@ -22,8 +25,14 @@ export default function Blog() {
         preload="metadata"
         className="rounded-2xl w-full bg-indigo-950"
         src="/certtrust-demo.mp4"
-        aria-label="Captioned walkthrough of the CertTrust sample and agent playground"
-      />
+        aria-label="Narrated walkthrough of CertTrust and ThunderID"
+        poster="/walkthrough.jpg"
+      >
+        <track kind="captions" src="/walkthrough.vtt" srcLang="en" label="English" />
+      </video>
+      <a className="underline text-brand-700" href="/transcript.txt">
+        Read the transcript
+      </a>
       <h2 className="text-2xl font-bold">Who gets to sign?</h2>
       <p>
         ThunderID handles sign-in. On the server, CertTrust checks the access token against ThunderID’s
@@ -60,6 +69,25 @@ export default function Blog() {
         . Leave the grade hidden and verify the sample. Then change the course. The original signature
         fails. Undo the change and simulate revocation. This time the signature still checks out, but the
         university has withdrawn the credential.
+      </p>
+      <h2 className="text-2xl font-bold">What if you only need my first name?</h2>
+      <p>
+        I tried a second approach for account details. In the{' '}
+        <Link className="underline text-brand-700" href="/credentials">
+          browser wallet
+        </Link>
+        , ThunderID issues a ten-minute SD-JWT through OpenID4VCI. The browser generates the holder key.
+        After I approve a request, it leaves out the family name, signs the verifier’s challenge and
+        encrypts the OpenID4VP presentation. ThunderID verifies it, and CertTrust checks the signed
+        result for that transaction.
+      </p>
+      <p>
+        The presentation includes a subject identifier and public key. A name can come from the account
+        owner, so the result alone cannot prove legal identity or enrollment. The{' '}
+        <Link href="/challenge#architecture" className="underline text-brand-700">
+          architecture diagrams
+        </Link>{' '}
+        show why I kept this flow separate from course certificates.
       </p>
       <h2 className="text-2xl font-bold">What a link can prove</h2>
       <p>

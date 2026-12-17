@@ -42,6 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <span>CertTrust &bull; Ed25519 signatures &amp; ThunderID IAM</span>
                 <div className="flex flex-wrap justify-center items-center gap-4">
+                  <Link href="/challenge">Challenge</Link>
                   <Link href="/privacy">Privacy</Link>
                   <Link href="/terms">Terms</Link>
                   <Link href="/blog" className="underline">
