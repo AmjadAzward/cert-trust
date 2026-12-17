@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <footer className="no-print border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
               <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <span>CertTrust &bull; Ed25519 signatures &amp; ThunderID IAM</span>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap justify-center items-center gap-4"><Link href="/blog" className="underline">Build story</Link>
                   <a href="/.well-known/certtrust-keys.json" className="hover:text-brand-700 underline">
                     Public JWKS Keys
                   </a>

@@ -1,3 +1,4 @@
+import { Playground } from './Playground';
 import { T } from '@/components/Preferences';
 import { Demo } from './Demo';
 export const metadata = { title: 'Interactive Demo' };
@@ -19,6 +20,10 @@ export default function DemoPage() {
         </T>
       </p>
       <Demo />
+      <Playground />
+      <a className="block font-bold text-brand-700" href="/blog">
+        Read the build story →
+      </a>
     </div>
   );
 }

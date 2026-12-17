@@ -118,3 +118,18 @@ CREATE TABLE IF NOT EXISTS notification_reads (
   event_id UUID NOT NULL REFERENCES audit_events(id) ON DELETE CASCADE,
   PRIMARY KEY (user_id, event_id)
 );
+
+CREATE TABLE IF NOT EXISTS account_passkeys (
+  subject text PRIMARY KEY,
+  credential text UNIQUE NOT NULL,
+  public_key text NOT NULL,
+  counter bigint NOT NULL,
+  recovery_hash text NOT NULL,
+  verified_session text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS passkey_challenges (
+  session_hash text PRIMARY KEY,
+  action text NOT NULL,
+  challenge text NOT NULL,
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '5 minutes'
+);

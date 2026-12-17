@@ -1,4 +1,6 @@
 'use client';
+import { Guide } from './Guide';
+import { Passkey } from './Passkey';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bell, CheckCheck, ExternalLink, Globe, Settings, Wallet } from 'lucide-react';
 import type { Profile, Notice, Showcase } from '@/lib/account';
@@ -141,6 +143,7 @@ export function Workspace({
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       {heading}
+      <Guide student={student} />
       <div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] print:block">
         <aside className="workspace-menu no-print rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-auto">
           {tools && (
@@ -223,6 +226,7 @@ export function Workspace({
                   ))}
                 </>
               )}
+              {panel === 'profile' && <Passkey />}
               {panel !== 'inbox' && account && profile && (
                 <form
                   className="space-y-4"

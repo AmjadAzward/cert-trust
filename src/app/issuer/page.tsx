@@ -1,10 +1,12 @@
+import { Passkey } from '@/components/Passkey';
+import { passkeyFor } from '@/lib/passkeys';
 import { T } from '@/components/Preferences';
 import { Landmark } from 'lucide-react';
 import { SignInButton } from '@thunderid/nextjs';
 import { ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { IssuerDashboard } from '@/components/IssuerDashboard';
-import { getAuthenticatedSession, isIssuerSession } from '@/lib/auth';
+import { thunderSession, isIssuerSession } from '@/lib/auth';
 import { getDefaultInstitute } from '@/lib/certificates';
 
 export const metadata = { title: 'Issuer Console' };
@@ -12,8 +14,9 @@ export const metadata = { title: 'Issuer Console' };
 export const dynamic = 'force-dynamic';
 
 export default async function IssuerPage() {
-  const session = await getAuthenticatedSession();
+  const session = await thunderSession();
 
+  if (session && (await passkeyFor(session)).locked) return <Passkey locked />;
   if (!session) {
     return (
       <div className="access text-center space-y-5">

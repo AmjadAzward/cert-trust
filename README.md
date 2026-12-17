@@ -23,7 +23,7 @@
 Built for the **ThunderID Community Challenge**.
 
 > [!IMPORTANT]
-> **Security & Verification Model:** Every protected route verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
+> **Security & Verification Model:** Each protected API verifies ThunderID access tokens against `/oauth2/jwks` on the server, while every certificate payload is salted per-field, canonicalized, and signed with **Ed25519** (`EdDSA`) with public keys published at `/.well-known/certtrust-keys.json`.
 
 ---
 
@@ -53,6 +53,14 @@ Both workspaces have a sidebar on desktop and a compact menu on mobile. **Profil
 - On **Verify**, choose a saved QR image or screenshot up to 10 MB. Your browser extracts the verification token locally and requests the result from CertTrust. Links from another installation must be opened on that site.
 
 ## Try the new workflows
+
+[Read the challenge blog](https://cert-trust.vercel.app/blog) · [Watch the captioned walkthrough](https://cert-trust.vercel.app/certtrust-demo.mp4) · [Check the agent’s permissions](https://cert-trust.vercel.app/demo#agent)
+
+The agent playground starts in sample mode. The live check uses the configured ThunderID draft client and returns four permission decisions without exposing its token or writing certificates. Expand the cryptographic proof after signing to inspect the commitment, signature and verification result.
+
+The issuer and wallet show a replayable tour on first use in each browser. Switch between Gallery and List in the wallet. Badges reflect active certificates (one, three, or course completion) and are private wallet milestones.
+
+**Optional two-step verification** lives in Profile & settings. Run `npm run db:migrate` and set `NEXT_PUBLIC_APP_URL` to the exact HTTPS origin (localhost for development). Register one passkey after ThunderID sign-in. Save the one-time recovery code offline. It can remove the passkey after signing in if you lose your device. Only the latest verified access token is unlocked. After renewal, revisit the workspace to verify again. This is app-level protection for CertTrust workspaces and session APIs.
 
 [Run the interactive demo](https://cert-trust.vercel.app/demo) in a browser with Ed25519 support. Choose a course as the issuer and sign the sample. Switch to the student wallet, decide whether to reveal the grade, then verify the share. Change the course or simulate revocation and verify again against the original signature. All demo data and keys are temporary.
 
@@ -146,7 +154,7 @@ flowchart LR
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Framework** | Next.js 16 (App Router) + TypeScript | Full-stack SSR, `proxy.ts` route protection, and REST API routes |
+| **Framework** | Next.js 16 (App Router) + TypeScript | Full-stack SSR, server-side authorization, and REST API routes |
 | **Styling** | Tailwind CSS v4 + Lucide Icons | Responsive UI + print-ready PDF stylesheet |
 | **Identity & Access** | ThunderID (`@thunderid/nextjs`, `@thunderid/node`) | OIDC / Flow auth, encrypted HttpOnly session cookies, Resource Server RBAC |
 | **Cryptography** | Node `crypto` + WebCrypto + `jose` | Ed25519 (`EdDSA`) signatures, 128-bit salted field commitments, JWKS verification |
@@ -220,8 +228,8 @@ Open `http://localhost:3000` and test the seeded verification links immediately:
 | Integration Point | File | Implementation |
 | :--- | :--- | :--- |
 | **Root Provider** | [src/app/layout.tsx](src/app/layout.tsx) | Wraps the app in `ThunderIDProvider` from `@thunderid/nextjs/server` |
-| **Route Proxy** | [src/proxy.ts](src/proxy.ts) | Uses `thunderIDProxy` + `createRouteMatcher` to refresh tokens and protect `/issuer(.*)` and `/wallet(.*)` |
-| **Auth Pages** | [src/app/signin/page.tsx](src/app/signin/page.tsx) | Embedded `<SignIn />` and `<SignUp />` components plus hosted OIDC redirect support |
+| **Route Proxy** | [src/proxy.ts](src/proxy.ts) | Uses `thunderIDProxy` for session handling. Workspace pages render their own sign-in prompts and verify access on the server. |
+| **Auth Pages** | [src/app/signin/page.tsx](src/app/signin/page.tsx) | Hosted ThunderID sign-in and embedded registration |
 | **Server RBAC** | [src/lib/rbac.ts](src/lib/rbac.ts) | Verifies ThunderID JWTs against `${NEXT_PUBLIC_THUNDERID_BASE_URL}/oauth2/jwks` via `jose` and enforces hierarchical permissions with `getTokenPermissions` / `hasPermission` |
 | **Agent Isolation** | [src/app/api/issuer/ai-draft/route.ts](src/app/api/issuer/ai-draft/route.ts) | Accepts `certtrust:drafts:create` (including delegated `act` tokens) for wording drafts, while `POST /api/issuer/certificates` strictly requires `certtrust:certificates:issue` |
 

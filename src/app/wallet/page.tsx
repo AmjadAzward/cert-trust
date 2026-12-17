@@ -1,16 +1,19 @@
+import { Passkey } from '@/components/Passkey';
+import { passkeyFor } from '@/lib/passkeys';
 import { T } from '@/components/Preferences';
 import { Wallet } from 'lucide-react';
 import { SignInButton } from '@thunderid/nextjs';
 import { StudentWallet } from '@/components/StudentWallet';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { thunderSession } from '@/lib/auth';
 
 export const metadata = { title: 'Student Wallet' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function WalletPage() {
-  const session = await getAuthenticatedSession();
+  const session = await thunderSession();
 
+  if (session && (await passkeyFor(session)).locked) return <Passkey locked />;
   if (!session) {
     return (
       <div className="access text-center space-y-5">

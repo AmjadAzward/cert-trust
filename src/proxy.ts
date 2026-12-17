@@ -1,14 +1,6 @@
-import { createRouteMatcher, thunderIDProxy } from '@thunderid/nextjs/server';
-import { NextRequest } from 'next/server';
-
-const isProtectedPage = createRouteMatcher(['/issuer(.*)', '/wallet(.*)']);
-
-export default thunderIDProxy(async (thunderid, request: NextRequest) => {
-  if (isProtectedPage(request)) {
-    return thunderid.protectRoute();
-  }
-  return undefined;
-});
+import { thunderIDProxy } from '@thunderid/nextjs/server';
+// Workspace pages render their own signed-out state. API handlers verify each session.
+export default thunderIDProxy(async () => undefined);
 
 export const config = {
   matcher: [

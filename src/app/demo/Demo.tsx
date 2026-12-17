@@ -211,6 +211,45 @@ export function Demo() {
           </div>
         )}
       </div>
+      {sample && (
+        <details className="rounded-2xl bg-white border border-slate-200 p-5">
+          <summary className="cursor-pointer font-bold text-brand-700">
+            Explore the cryptographic proof
+          </summary>
+          <ol className="grid gap-3 mt-4 text-sm sm:grid-cols-3">
+            {[
+              [
+                '1 · SHA-256',
+                showGrade ? 'Grade A + salt disclosed' : 'Grade and salt hidden',
+                sample.record.grade,
+              ],
+              [
+                '2 · Ed25519',
+                shownCourse,
+                Array.from(new Uint8Array(sample.signature), (b) =>
+                  b.toString(16).padStart(2, '0'),
+                ).join(''),
+              ],
+              [
+                '3 · Verification',
+                result || 'Run Verify sample to test this proof.',
+                revoked ? 'Issuer status: revoked' : 'Issuer status: active',
+              ],
+            ].map(([label, description, data]) => (
+              <li key={label} className="rounded-xl p-3 bg-brand-50 space-y-2">
+                <strong>{label}</strong>
+                <p>{description}</p>
+                <code className="break-all text-xs">{data}</code>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm mt-3">
+            The signature covers the name, course and grade hash. Edit the course and verify again to
+            see why the same signature fails.
+          </p>
+          {showGrade && <code className="text-xs break-all">Salt: {sample.salt}</code>}
+        </details>
+      )}
       <Link className="block font-bold text-brand-700" href="/verify">
         <T>Verify a real certificate →</T>
       </Link>

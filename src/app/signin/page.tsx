@@ -1,13 +1,10 @@
 'use client';
 import { T } from '@/components/Preferences';
 
-import { SignIn, SignedIn } from '@thunderid/nextjs';
+import { SignInButton, SignedIn, SignedOut } from '@thunderid/nextjs';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 export default function SignInPage() {
-  const router = useRouter();
-
   return (
     <div className="mx-auto flex min-h-[calc(100vh-140px)] max-w-md flex-col items-center justify-center px-4 py-10">
       <div className="w-full space-y-4">
@@ -43,7 +40,11 @@ export default function SignInPage() {
         </SignedIn>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <SignIn onSuccess={() => router.push('/')} />
+          <SignedOut>
+            <SignInButton className="w-full bg-brand-700 text-white rounded-full p-3">
+              Sign in with ThunderID
+            </SignInButton>
+          </SignedOut>
         </div>
 
         <p className="text-center text-xs text-slate-500">

@@ -171,3 +171,17 @@ it('keeps recipient data out of the LinkedIn handoff', async () => {
   expect(link.searchParams.get('certUrl')).toBe('https://example.org/verify/token_abc');
   expect(link.searchParams.has('expirationMonth')).toBe(false);
 });
+
+it('binds the passkey check to both the user and the current access token', async () => {
+  const { digest, passkeyFor } = await import('@/lib/passkeys');
+  const user = { sub: 'holder-1', email: null, name: null, roles: [], groups: [], permissions: [],
+    ouId: null, actorSub: null, accessToken: 'session-1' };
+  expect((await passkeyFor(user)).locked).toBe(false);
+  await withTransaction(db => db.query(
+    'INSERT INTO account_passkeys (subject,credential,public_key,counter,recovery_hash,verified_session) VALUES ($1,$2,$3,0,$4,$5)',
+    [user.sub, 'credential', 'key', digest('recovery'), digest(user.accessToken)],
+  ));
+  expect((await passkeyFor(user)).locked).toBe(false);
+  expect((await passkeyFor({ ...user, accessToken: 'session-2' })).locked).toBe(true);
+  expect((await passkeyFor({ ...user, sub: 'holder-2' })).key).toBeUndefined();
+});

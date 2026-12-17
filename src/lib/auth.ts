@@ -1,3 +1,4 @@
+import { passkeyFor } from './passkeys';
 import { thunderid } from '@thunderid/nextjs/server';
 import { AuthenticatedSession, verifyThunderIdAccessToken } from './rbac';
 
@@ -7,7 +8,7 @@ export * from './rbac';
  * Reads and cryptographically verifies the current request's ThunderID session.
  * Returns null if no verified session cookie or valid ThunderID token exists.
  */
-export async function getAuthenticatedSession(): Promise<AuthenticatedSession | null> {
+export async function thunderSession(): Promise<AuthenticatedSession | null> {
   try {
     const client = await thunderid();
     const sessionId = await client.getSessionId();
@@ -16,8 +17,22 @@ export async function getAuthenticatedSession(): Promise<AuthenticatedSession | 
     const accessToken = await client.getAccessToken(sessionId);
     if (!accessToken) return null;
 
-    return await verifyThunderIdAccessToken(accessToken);
-  } catch {
+    try {
+      return await verifyThunderIdAccessToken(accessToken);
+    } catch (error) {
+      // Retry only a timeout or network failure while fetching public keys.
+      if (!(error instanceof Error && (error.name === 'JWKSTimeout' || error.message === 'fetch failed'))) {
+        throw error;
+      }
+      return await verifyThunderIdAccessToken(accessToken);
+    }
+  } catch (error) {
+    console.warn('[certtrust] Session verification failed', error instanceof Error ? error.name : 'unknown');
     return null;
   }
+}
+
+export async function getAuthenticatedSession() {
+  const user = await thunderSession();
+  return user && !(await passkeyFor(user)).locked ? user : null;
 }
